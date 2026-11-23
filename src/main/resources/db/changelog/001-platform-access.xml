@@ -1,0 +1,50 @@
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="
+          http://www.liquibase.org/xml/ns/dbchangelog
+          https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.9.xsd">
+
+    <changeSet id="001-platform-access" author="a.zinovjev">
+        <sql>CREATE TYPE platform AS ENUM ('TELEGRAM');</sql>
+
+        <createTable tableName="trusted_platform_users">
+            <column name="id" type="uuid">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="platform" type="platform">
+                <constraints nullable="false"/>
+            </column>
+            <column name="platform_user_id" type="varchar(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="logged_in_at" type="timestamptz" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <addUniqueConstraint
+                tableName="trusted_platform_users"
+                columnNames="platform, platform_user_id"
+                constraintName="uq_trusted_platform_user"/>
+
+        <createTable tableName="telegram_login_attempts">
+            <column name="user_id" type="bigint">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="attempts" type="integer">
+                <constraints nullable="false"/>
+            </column>
+            <column name="expires_at" type="timestamptz">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <rollback>
+            <dropTable tableName="telegram_login_attempts"/>
+            <dropTable tableName="trusted_platform_users"/>
+            <sql>DROP TYPE platform;</sql>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

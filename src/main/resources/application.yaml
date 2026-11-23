@@ -8,12 +8,21 @@ spring:
     username: ${POSTGRES_USER:postgres}
     password: ${POSTGRES_PASSWORD}
   liquibase:
-    enabled: false
+    change-log: classpath:db/changelog/db.changelog-master.xml
 
 ai-helper:
   litellm:
     base-url: http://127.0.0.1:${LITELLM_PORT:4000}
     master-key: ${LITELLM_MASTER_KEY}
+  telegram:
+    bot-token: ${TELEGRAM_BOT_TOKEN:}
+    agent-key: ${AGENT_ACCESS_KEY:}
+    api-base-url: https://api.telegram.org
+    start-message: "Привет! Для начала взаимодействия отправь ключ агента следующим сообщением"
+    poll-timeout-seconds: 30
+    retry-delay-seconds: 3
+    max-login-attempts: 5
+    login-window-seconds: 600
 
 management:
   endpoint:
