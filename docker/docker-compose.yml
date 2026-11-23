@@ -1,0 +1,73 @@
+name: ai-helper-infra
+
+services:
+  postgres:
+    image: pgvector/pgvector:0.8.7-pg17-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ai_helper}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the root .env}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-15432}:5432"
+    volumes:
+      - postgres_local_data:/var/lib/postgresql/data
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/10-vector.sql:ro
+    networks: [infrastructure, postgres_host]
+    healthcheck:
+      test: >-
+        PGPASSWORD="$$POSTGRES_PASSWORD" psql -XqAt -h 127.0.0.1
+        -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"
+        -c "SELECT 1 FROM pg_extension WHERE extname = 'vector'" | grep -qx 1
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 15s
+
+  litellm:
+    image: ghcr.io/berriai/litellm:v1.106.8
+    restart: unless-stopped
+    command: ["--config", "/app/proxy_config.yaml", "--host", "0.0.0.0", "--port", "4000"]
+    environment:
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?Set LITELLM_MASTER_KEY in the root .env}
+      LLM_PROVIDER_API_KEY: ${LLM_PROVIDER_API_KEY:-}
+    ports:
+      - "127.0.0.1:${LITELLM_PORT:-4000}:4000"
+    volumes:
+      - ./litellm/config.yaml:/app/proxy_config.yaml:ro
+    networks: [infrastructure, provider]
+    healthcheck:
+      test: [CMD, python, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:4000/health/readiness', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 30s
+
+  sandbox:
+    build: ./sandbox
+    restart: unless-stopped
+    init: true
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    cpus: 0.5
+    mem_limit: 256m
+    memswap_limit: 256m
+    pids_limit: 64
+    tmpfs:
+      - /workspace:rw,noexec,nosuid,nodev,size=32m,mode=0700,uid=10001,gid=10001
+    healthcheck:
+      test: test -w /workspace
+      interval: 5s
+      timeout: 3s
+      retries: 6
+
+networks:
+  infrastructure:
+    internal: true
+  postgres_host: {}
+  provider: {}
+
+volumes:
+  postgres_local_data:

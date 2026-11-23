@@ -1,6 +1,21 @@
 spring:
   application:
     name: AI-Helper
-  autoconfigure:
-    exclude:
-      - org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
+  config:
+    import: "optional:file:./.env[.properties]"
+  datasource:
+    url: jdbc:postgresql://127.0.0.1:${POSTGRES_PORT:15432}/${POSTGRES_DB:ai_helper}
+    username: ${POSTGRES_USER:postgres}
+    password: ${POSTGRES_PASSWORD}
+  liquibase:
+    enabled: false
+
+ai-helper:
+  litellm:
+    base-url: http://127.0.0.1:${LITELLM_PORT:4000}
+    master-key: ${LITELLM_MASTER_KEY}
+
+management:
+  endpoint:
+    health:
+      show-components: always
