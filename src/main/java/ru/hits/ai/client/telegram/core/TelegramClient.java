@@ -20,6 +20,8 @@ import java.util.concurrent.TimeUnit;
 @RequiredArgsConstructor
 class TelegramClient {
 
+    private static final int MAX_MESSAGE_LENGTH = 4096;
+
     private final TelegramBaseSettings settings;
 
     @Value("${ai-helper.telegram.bot-token}")
@@ -60,6 +62,19 @@ class TelegramClient {
             return;
         }
 
+        int start = 0;
+        while (start < text.length()) {
+            int end = Math.min(start + MAX_MESSAGE_LENGTH, text.length());
+            if (end < text.length() && Character.isHighSurrogate(text.charAt(end - 1))) {
+                end--;
+            }
+
+            sendMessagePart(chatId, text.substring(start, end));
+            start = end;
+        }
+    }
+
+    private void sendMessagePart(long chatId, String text) {
         SendResponse response = bot.execute(new SendMessage(chatId, text));
         if (response.isOk()) {
             return;

@@ -1,0 +1,19 @@
+package ru.hits.ai.application.models.litellm;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.util.List;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class ChatCompletionRequestBody {
+    private String model;
+    private List<ChatMessageRequest> messages;
+
+    @JsonProperty("max_tokens")
+    private int maxTokens;
+}

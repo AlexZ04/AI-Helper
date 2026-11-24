@@ -13,7 +13,10 @@ spring:
 ai-helper:
   litellm:
     base-url: http://127.0.0.1:${LITELLM_PORT:4000}
+    request-path: /v1/chat/completions
     master-key: ${LITELLM_MASTER_KEY}
+    model: deepseek
+    max-output-tokens: 1024
   telegram:
     bot-token: ${TELEGRAM_BOT_TOKEN:}
     agent-key: ${AGENT_ACCESS_KEY:}

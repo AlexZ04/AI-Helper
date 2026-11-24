@@ -6,6 +6,7 @@ import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import ru.hits.ai.agent.Agent;
 import ru.hits.ai.client.telegram.service.TelegramAccessService;
 import ru.hits.ai.client.telegram.settings.TelegramBaseSettings;
 
@@ -22,6 +23,7 @@ public class TelegramAdapter {
     private static final String START_COMMAND = "/start";
 
     private final TelegramClient client;
+    private final Agent agent;
     private final TelegramAccessService telegramAccessService;
     private final TelegramBaseSettings settings;
 
@@ -53,11 +55,22 @@ public class TelegramAdapter {
         }
 
         if (isUserAuthorized(userId)) {
-            client.sendMessage(chatId, "Временная заглушка, тут будет вызываться агент");
+            responseToUser(chatId, text);
             return;
         }
 
         client.sendMessage(chatId, checkAccess(message.from().id(), text));
+    }
+
+    private void responseToUser(long chatId, String text) {
+        if (text.isBlank()) {
+            client.sendMessage(chatId, AGENT_TEXT_REQUIRED);
+            return;
+        }
+
+        String reply = agent.respond(text)
+                .orElse(AGENT_UNAVAILABLE);
+        client.sendMessage(chatId, reply);
     }
 
     private void processStartCommand(Long chatId, Long userId) {
@@ -81,11 +94,15 @@ public class TelegramAdapter {
             return TOO_MANY_ATTEMPTS;
         }
 
-        if (!MessageDigest.isEqual(agentKey.getBytes(StandardCharsets.UTF_8), text.getBytes(StandardCharsets.UTF_8))) {
+        if (!isAgentKey(text)) {
             return INVALID_KEY;
         }
 
         telegramAccessService.grantAccessByUserId(userId);
         return ACCESS_GRANTED;
+    }
+
+    private boolean isAgentKey(String text) {
+        return MessageDigest.isEqual(agentKey.getBytes(StandardCharsets.UTF_8), text.getBytes(StandardCharsets.UTF_8));
     }
 }
