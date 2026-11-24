@@ -1,0 +1,16 @@
+package ru.hits.ai.agent.tool;
+
+import tools.jackson.databind.JsonNode;
+
+import java.util.Map;
+
+public interface Tool {
+
+    String getName();
+
+    String getDescription();
+
+    Map<String, Object> getParameters();
+
+    String execute(JsonNode arguments);
+}

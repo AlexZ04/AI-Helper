@@ -7,7 +7,6 @@ import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.http.converter.HttpMessageConversionException;
 import org.springframework.stereotype.Component;
-import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
@@ -16,6 +15,7 @@ import ru.hits.ai.application.models.litellm.ChatCompletionRequestBody;
 import ru.hits.ai.application.models.litellm.ChatCompletionResponse;
 import ru.hits.ai.application.models.litellm.ChatMessageRequest;
 import ru.hits.ai.application.models.litellm.ChatMessageResponse;
+import ru.hits.ai.application.models.litellm.ChatToolDefinition;
 
 import java.net.http.HttpClient;
 import java.time.Duration;
@@ -58,9 +58,8 @@ public class LiteLlmClient {
                 .build();
     }
 
-    public Optional<String> request(String promptText) {
-        ChatMessageRequest message = new ChatMessageRequest("user", promptText);
-        ChatCompletionRequestBody request = new ChatCompletionRequestBody(model, List.of(message), maxOutputTokens);
+    public Optional<ChatMessageResponse> request(List<ChatMessageRequest> messages, List<ChatToolDefinition> tools) {
+        ChatCompletionRequestBody request = new ChatCompletionRequestBody(model, messages, maxOutputTokens, tools);
 
         try {
             return processResponse(retrieveResponse(request));
@@ -83,13 +82,11 @@ public class LiteLlmClient {
                 .body(ChatCompletionResponse.class);
     }
 
-    private Optional<String> processResponse(ChatCompletionResponse response) {
+    private Optional<ChatMessageResponse> processResponse(ChatCompletionResponse response) {
         return Optional.ofNullable(response)
                 .map(ChatCompletionResponse::getChoices)
                 .filter(choices -> !choices.isEmpty())
                 .map(List::getFirst)
-                .map(ChatCompletionChoice::getMessage)
-                .map(ChatMessageResponse::getContent)
-                .filter(StringUtils::hasText);
+                .map(ChatCompletionChoice::getMessage);
     }
 }

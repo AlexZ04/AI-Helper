@@ -8,5 +8,6 @@ import java.util.List;
 @Data
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class ChatCompletionResponse {
+
     private List<ChatCompletionChoice> choices;
 }
