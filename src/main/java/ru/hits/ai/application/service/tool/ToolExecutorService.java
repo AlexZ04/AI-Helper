@@ -1,0 +1,69 @@
+package ru.hits.ai.application.service.tool;
+
+import jakarta.annotation.PostConstruct;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
+import ru.hits.ai.agent.tool.Tool;
+import ru.hits.ai.application.models.litellm.ChatToolCall;
+import ru.hits.ai.application.models.litellm.ChatToolDefinition;
+import ru.hits.ai.application.models.litellm.ChatToolFunctionCall;
+import ru.hits.ai.application.models.litellm.ChatToolFunctionDefinition;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+public class ToolExecutorService {
+
+    private static final String FUNCTION_TYPE = "function";
+
+    private final List<Tool> tools;
+    private final ObjectMapper objectMapper;
+
+    private Map<String, Tool> toolsByName;
+    @Getter
+    private List<ChatToolDefinition> toolDefinitions;
+
+    @PostConstruct
+    void initialize() {
+        toolsByName = tools.stream()
+                .collect(Collectors.toUnmodifiableMap(Tool::getName, Function.identity()));
+        toolDefinitions = tools.stream()
+                .map(tool -> new ChatToolDefinition(FUNCTION_TYPE,
+                        new ChatToolFunctionDefinition(tool.getName(), tool.getDescription(), tool.getParameters())))
+                .toList();
+    }
+
+    public String executeTool(ChatToolCall toolCall) {
+        ChatToolFunctionCall function = toolCall.getFunction();
+        if (!FUNCTION_TYPE.equals(toolCall.getType()) || function == null || !StringUtils.hasText(function.getName())) {
+            return "Некорректный вызов инструмента.";
+        }
+
+        Tool tool = toolsByName.get(function.getName());
+        if (tool == null) {
+            return "Инструмент недоступен.";
+        }
+
+        JsonNode arguments;
+        try {
+            arguments = objectMapper.readTree(function.getArguments() == null ? "" : function.getArguments());
+        } catch (JacksonException failure) {
+            return "Аргументы инструмента должны быть объектом JSON.";
+        }
+
+        if (arguments == null || !arguments.isObject()) {
+            return "Аргументы инструмента должны быть объектом JSON.";
+        }
+
+        return tool.execute(arguments);
+    }
+}
