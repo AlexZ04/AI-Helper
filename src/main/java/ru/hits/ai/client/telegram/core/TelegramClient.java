@@ -3,9 +3,11 @@ package ru.hits.ai.client.telegram.core;
 import com.pengrad.telegrambot.TelegramBot;
 import com.pengrad.telegrambot.UpdatesListener;
 import com.pengrad.telegrambot.model.request.InlineKeyboardMarkup;
+import com.pengrad.telegrambot.model.request.richmessages.InputRichMessage;
 import com.pengrad.telegrambot.request.AnswerCallbackQuery;
 import com.pengrad.telegrambot.request.GetUpdates;
 import com.pengrad.telegrambot.request.SendMessage;
+import com.pengrad.telegrambot.request.richmessages.SendRichMessage;
 import com.pengrad.telegrambot.response.SendResponse;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
@@ -67,6 +69,20 @@ class TelegramClient {
         sendMessage(chatId, text, null);
     }
 
+    public void sendMarkdownMessage(long chatId, String markdown) {
+        if (!isConfigured() || markdown.isBlank()) {
+            return;
+        }
+
+        InputRichMessage message = new InputRichMessage().markdown(markdown);
+        SendResponse response = bot.execute(new SendRichMessage(chatId, message));
+        if (!response.isOk() && (response.errorCode() == 400 || response.errorCode() == 404)) {
+            sendMessage(chatId, markdown);
+            return;
+        }
+        checkSendResponse(response);
+    }
+
     public void sendMessage(long chatId, String text, InlineKeyboardMarkup keyboard) {
         if (!isConfigured()) {
             return;
@@ -79,17 +95,16 @@ class TelegramClient {
                 end--;
             }
 
-            sendMessagePart(chatId, text.substring(start, end), end == text.length() ? keyboard : null);
+            SendMessage request = new SendMessage(chatId, text.substring(start, end));
+            if (end == text.length() && keyboard != null) {
+                request.replyMarkup(keyboard);
+            }
+            checkSendResponse(bot.execute(request));
             start = end;
         }
     }
 
-    private void sendMessagePart(long chatId, String text, InlineKeyboardMarkup keyboard) {
-        SendMessage request = new SendMessage(chatId, text);
-        if (keyboard != null) {
-            request.replyMarkup(keyboard);
-        }
-        SendResponse response = bot.execute(request);
+    private void checkSendResponse(SendResponse response) {
         if (response.isOk()) {
             return;
         }

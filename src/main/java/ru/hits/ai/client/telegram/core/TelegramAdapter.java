@@ -132,9 +132,10 @@ public class TelegramAdapter {
         }
 
         UUID sessionId = sessionService.getOrCreateActiveSession(SessionPlatform.TELEGRAM, Long.toString(userId));
-        String reply = agent.respond(sessionId, text)
-                .orElse(AGENT_UNAVAILABLE);
-        client.sendMessage(chatId, reply);
+        agent.respond(sessionId, text).ifPresentOrElse(
+                reply -> client.sendMarkdownMessage(chatId, reply),
+                () -> client.sendMessage(chatId, AGENT_UNAVAILABLE)
+        );
     }
 
     private void processStartCommand(long chatId, long userId) {
