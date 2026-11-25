@@ -14,6 +14,7 @@ import ru.hits.ai.agent.Agent;
 import ru.hits.ai.application.enums.AgentCommands;
 import ru.hits.ai.application.enums.SessionPlatform;
 import ru.hits.ai.application.models.command.AgentCommandResult;
+import ru.hits.ai.application.models.command.AgentCommandSelection;
 import ru.hits.ai.application.service.command.AgentCommandService;
 import ru.hits.ai.application.service.session.SessionService;
 import ru.hits.ai.client.telegram.service.TelegramAccessService;
@@ -24,7 +25,6 @@ import java.security.MessageDigest;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
-import java.util.stream.IntStream;
 
 import static ru.hits.ai.client.telegram.settings.TelegramMessages.*;
 
@@ -102,17 +102,16 @@ public class TelegramAdapter {
 
     private void respondToCommand(long chatId, long userId, String text) {
         AgentCommandResult result = agentCommandService.processCommand(text, SessionPlatform.TELEGRAM, Long.toString(userId));
-        List<String> selections = result.getSelectionCommands();
+        List<AgentCommandSelection> selections = result.getSelections();
         if (selections.isEmpty()) {
             client.sendMessage(chatId, result.getText());
             return;
         }
 
-        InlineKeyboardButton[] buttons = IntStream.range(0, selections.size())
-                .mapToObj(index -> new InlineKeyboardButton(Integer.toString(index + 1))
-                        .callbackData(selections.get(index)))
-                .toArray(InlineKeyboardButton[]::new);
-        InlineKeyboardMarkup keyboard = new InlineKeyboardMarkup(buttons);
+        InlineKeyboardMarkup keyboard = new InlineKeyboardMarkup();
+        for (AgentCommandSelection selection : selections) {
+            keyboard.addRow(new InlineKeyboardButton(selection.getLabel()).callbackData(selection.getCommand()));
+        }
         if (result.getNextPageCommand() != null) {
             keyboard.addRow(new InlineKeyboardButton(MORE_SESSIONS).callbackData(result.getNextPageCommand()));
         }

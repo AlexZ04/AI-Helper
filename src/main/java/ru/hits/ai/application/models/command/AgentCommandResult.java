@@ -10,7 +10,7 @@ import java.util.List;
 public class AgentCommandResult {
 
     private final String text;
-    private final List<String> selectionCommands;
+    private final List<AgentCommandSelection> selections;
     private final String nextPageCommand;
 
     public AgentCommandResult(String text) {

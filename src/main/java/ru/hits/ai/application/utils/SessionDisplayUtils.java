@@ -3,6 +3,7 @@ package ru.hits.ai.application.utils;
 import lombok.experimental.UtilityClass;
 import ru.hits.ai.application.enums.AgentCommands;
 import ru.hits.ai.application.models.command.AgentCommandResult;
+import ru.hits.ai.application.models.command.AgentCommandSelection;
 import ru.hits.ai.client.telegram.settings.TelegramMessages;
 import ru.hits.ai.domain.entity.session.Session;
 
@@ -10,7 +11,10 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @UtilityClass
 public class SessionDisplayUtils {
@@ -24,16 +28,22 @@ public class SessionDisplayUtils {
 
     public AgentCommandResult prepareSessionSelection(String heading, List<Session> sessions, UUID activeSessionId, String nextPageCommand) {
         StringBuilder text = new StringBuilder(heading);
-        List<String> selectionCommands = new ArrayList<>();
+        List<AgentCommandSelection> selections = new ArrayList<>();
+        Map<String, Long> titleCounts = sessions.stream()
+                .collect(Collectors.groupingBy(session -> session.getTitle().toLowerCase(Locale.ROOT), Collectors.counting()));
 
         for (Session session : sessions) {
-            text.append('\n').append(selectionCommands.size() + 1).append(". ")
-                    .append(formatSession(session));
+            String display = formatSession(session);
+            text.append('\n').append(selections.size() + 1).append(". ")
+                    .append(display);
             if (session.getId().equals(activeSessionId)) {
                 text.append(TelegramMessages.CURRENT_SESSION_MARKER);
             }
-            selectionCommands.add(AgentCommands.SWITCH_SESSION.getValue() + " " + session.getId());
+            String title = session.getTitle();
+            String label = titleCounts.get(title.toLowerCase(Locale.ROOT)) > 1 ? display : title;
+            String command = AgentCommands.SWITCH_SESSION.getValue() + " " + session.getId();
+            selections.add(new AgentCommandSelection(label, command));
         }
-        return new AgentCommandResult(text.toString(), List.copyOf(selectionCommands), nextPageCommand);
+        return new AgentCommandResult(text.toString(), List.copyOf(selections), nextPageCommand);
     }
 }
