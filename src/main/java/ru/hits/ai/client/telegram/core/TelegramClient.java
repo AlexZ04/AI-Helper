@@ -2,7 +2,7 @@ package ru.hits.ai.client.telegram.core;
 
 import com.pengrad.telegrambot.TelegramBot;
 import com.pengrad.telegrambot.UpdatesListener;
-import com.pengrad.telegrambot.model.request.InlineKeyboardMarkup;
+import com.pengrad.telegrambot.model.request.Keyboard;
 import com.pengrad.telegrambot.model.request.richmessages.InputRichMessage;
 import com.pengrad.telegrambot.request.AnswerCallbackQuery;
 import com.pengrad.telegrambot.request.GetUpdates;
@@ -83,7 +83,7 @@ class TelegramClient {
         checkSendResponse(response);
     }
 
-    public void sendMessage(long chatId, String text, InlineKeyboardMarkup keyboard) {
+    public void sendMessage(long chatId, String text, Keyboard keyboard) {
         if (!isConfigured()) {
             return;
         }

@@ -11,6 +11,12 @@ public class TelegramMessages {
     public final String AGENT_TEXT_REQUIRED = "Отправь текстовое сообщение.";
     public final String AGENT_UNAVAILABLE = "Не удалось получить ответ агента. Попробуй ещё раз позже.";
 
+    public final String NEW_SESSION_BUTTON = "Новая сессия";
+    public final String LIST_SESSIONS_BUTTON = "Список сессий";
+    public final String CHANGE_MODEL_BUTTON = "Сменить модель";
+    public final String CURRENT_MODEL_BUTTON = "Текущая модель";
+    public final String HELP_BUTTON = "Помощь";
+
     public final String COMMANDS_HEADER = "Доступные команды:\n";
     public final String UNKNOWN_COMMAND = "Неизвестная команда.";
     public final String NEW_SESSION_CREATED = "Новая сессия создана";

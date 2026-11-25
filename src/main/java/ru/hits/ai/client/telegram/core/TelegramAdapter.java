@@ -6,6 +6,7 @@ import com.pengrad.telegrambot.model.Message;
 import com.pengrad.telegrambot.model.message.MaybeInaccessibleMessage;
 import com.pengrad.telegrambot.model.request.InlineKeyboardButton;
 import com.pengrad.telegrambot.model.request.InlineKeyboardMarkup;
+import com.pengrad.telegrambot.model.request.ReplyKeyboardMarkup;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -23,6 +24,7 @@ import ru.hits.ai.client.telegram.settings.TelegramBaseSettings;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -33,6 +35,18 @@ import static ru.hits.ai.client.telegram.settings.TelegramMessages.*;
 public class TelegramAdapter {
 
     private static final String START_COMMAND = "/start";
+    private static final Map<String, AgentCommands> COMMANDS_BY_LABEL = Map.of(
+            NEW_SESSION_BUTTON, AgentCommands.START_NEW_SESSION,
+            LIST_SESSIONS_BUTTON, AgentCommands.LIST_SESSIONS,
+            CHANGE_MODEL_BUTTON, AgentCommands.CHANGE_MODEL,
+            CURRENT_MODEL_BUTTON, AgentCommands.CURRENT_MODEL,
+            HELP_BUTTON, AgentCommands.HELP
+    );
+    private static final ReplyKeyboardMarkup MAIN_COMMANDS = new ReplyKeyboardMarkup(
+            new String[]{NEW_SESSION_BUTTON, LIST_SESSIONS_BUTTON},
+            new String[]{CHANGE_MODEL_BUTTON, CURRENT_MODEL_BUTTON},
+            new String[]{HELP_BUTTON}
+    ).resizeKeyboard(true).isPersistent(true);
 
     private final TelegramClient client;
     private final Agent agent;
@@ -69,8 +83,10 @@ public class TelegramAdapter {
         }
 
         if (isUserAuthorized(userId)) {
-            if (text.startsWith("/")) {
-                respondToCommand(chatId, userId, text);
+            AgentCommands buttonCommand = COMMANDS_BY_LABEL.get(text);
+            String commandInput = buttonCommand == null ? text : buttonCommand.getValue();
+            if (commandInput.startsWith("/")) {
+                respondToCommand(chatId, userId, commandInput);
             } else {
                 responseToUser(chatId, userId, text);
             }
@@ -111,7 +127,7 @@ public class TelegramAdapter {
         AgentCommandResult result = agentCommandService.processCommand(text, SessionPlatform.TELEGRAM, Long.toString(userId));
         List<AgentCommandSelection> selections = result.getSelections();
         if (selections.isEmpty()) {
-            client.sendMessage(chatId, result.getText());
+            client.sendMessage(chatId, result.getText(), MAIN_COMMANDS);
             return;
         }
 
@@ -140,7 +156,7 @@ public class TelegramAdapter {
 
     private void processStartCommand(long chatId, long userId) {
         sessionService.startNewSession(SessionPlatform.TELEGRAM, Long.toString(userId));
-        client.sendMessage(chatId, settings.getStartMessage());
+        client.sendMessage(chatId, settings.getStartMessage(), MAIN_COMMANDS);
     }
 
     private boolean isUserAuthorized(Long userId) {
