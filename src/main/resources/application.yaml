@@ -14,6 +14,7 @@ ai-helper:
   agent:
     system-prompt: |-
       Отвечай на языке пользователя.
+      - используй доступные tools если необходимо
     max-tool-rounds: 3
   litellm:
     base-url: http://127.0.0.1:${LITELLM_PORT:4000}
