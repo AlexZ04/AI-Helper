@@ -4,7 +4,9 @@ import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import ru.hits.ai.application.enums.SessionPlatform;
+import ru.hits.ai.application.models.command.AgentCommandResult;
 import ru.hits.ai.application.processor.command.AgentCommandProcessor;
+import ru.hits.ai.client.telegram.settings.TelegramMessages;
 
 import java.util.List;
 import java.util.Map;
@@ -24,12 +26,16 @@ public class AgentCommandService {
                 .collect(Collectors.toUnmodifiableMap(processor -> processor.command().getValue(), Function.identity()));
     }
 
-    public String processCommand(String command, SessionPlatform platform, String platformUserId) {
+    public AgentCommandResult processCommand(String input, SessionPlatform platform, String platformUserId) {
+        String[] parts = input.strip().split("\\s+", 2);
+        String command = parts[0];
+        String arguments = parts.length == 2 ? parts[1] : "";
+
         AgentCommandProcessor processor = processorsMap.get(command);
         if (processor == null) {
-            return "Неизвестная команда.";
+            return new AgentCommandResult(TelegramMessages.UNKNOWN_COMMAND);
         }
 
-        return processor.process(platform, platformUserId);
+        return processor.process(platform, platformUserId, arguments);
     }
 }

@@ -1,6 +1,7 @@
 package ru.hits.ai.application.service.session;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.hits.ai.application.enums.SessionPlatform;
@@ -10,6 +11,8 @@ import ru.hits.ai.domain.repository.ActiveSessionRepository;
 import ru.hits.ai.domain.repository.SessionRepository;
 
 import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -39,6 +42,25 @@ public class SessionService {
         Session session = createNewSession();
         activeSessionRepository.save(findActiveSelection(platform, platformUserId)
                 .setSession(session));
+    }
+
+    @Transactional(readOnly = true)
+    public List<Session> findRecentSessions(int limit) {
+        return sessionRepository.findAllByOrderByUpdatedAtDescIdAsc(PageRequest.ofSize(limit));
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<Session> findActiveSession(SessionPlatform platform, String platformUserId) {
+        return activeSessionRepository.findByPlatformAndPlatformUserId(platform, platformUserId)
+                .map(ActiveSession::getSession);
+    }
+
+    @Transactional
+    public Optional<Session> activateSession(SessionPlatform platform, String platformUserId, UUID sessionId) {
+        Optional<Session> session = sessionRepository.findById(sessionId);
+        session.ifPresent(target -> activeSessionRepository.save(findActiveSelection(platform, platformUserId)
+                .setSession(target)));
+        return session;
     }
 
     private ActiveSession findActiveSelection(SessionPlatform platform, String platformUserId) {

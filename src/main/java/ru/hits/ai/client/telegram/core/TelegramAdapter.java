@@ -1,13 +1,19 @@
 package ru.hits.ai.client.telegram.core;
 
+import com.pengrad.telegrambot.model.CallbackQuery;
 import com.pengrad.telegrambot.model.Chat;
 import com.pengrad.telegrambot.model.Message;
+import com.pengrad.telegrambot.model.message.MaybeInaccessibleMessage;
+import com.pengrad.telegrambot.model.request.InlineKeyboardButton;
+import com.pengrad.telegrambot.model.request.InlineKeyboardMarkup;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import ru.hits.ai.agent.Agent;
+import ru.hits.ai.application.enums.AgentCommands;
 import ru.hits.ai.application.enums.SessionPlatform;
+import ru.hits.ai.application.models.command.AgentCommandResult;
 import ru.hits.ai.application.service.command.AgentCommandService;
 import ru.hits.ai.application.service.session.SessionService;
 import ru.hits.ai.client.telegram.service.TelegramAccessService;
@@ -15,8 +21,10 @@ import ru.hits.ai.client.telegram.settings.TelegramBaseSettings;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 import static ru.hits.ai.client.telegram.settings.TelegramMessages.*;
 
@@ -62,7 +70,7 @@ public class TelegramAdapter {
 
         if (isUserAuthorized(userId)) {
             if (text.startsWith("/")) {
-                client.sendMessage(chatId, agentCommandService.processCommand(command, SessionPlatform.TELEGRAM, userId.toString()));
+                respondToCommand(chatId, userId, text);
             } else {
                 responseToUser(chatId, userId, text);
             }
@@ -70,6 +78,41 @@ public class TelegramAdapter {
         }
 
         client.sendMessage(chatId, checkAccess(message.from().id(), text));
+    }
+
+    public void handleCallbackQuery(CallbackQuery callback) {
+        if (!client.isConfigured() || callback.id() == null) {
+            return;
+        }
+        client.answerCallbackQuery(callback.id());
+
+        MaybeInaccessibleMessage message = callback.maybeInaccessibleMessage();
+        String data = callback.data();
+        if (message == null || message.chat() == null || message.chat().type() != Chat.Type.Private
+                || message.chat().id() == null || callback.from() == null || callback.from().id() == null
+                || Boolean.TRUE.equals(callback.from().isBot())
+                || !message.chat().id().equals(callback.from().id())
+                || data == null || !data.startsWith(AgentCommands.SWITCH_SESSION.getValue() + " ")
+                || !isUserAuthorized(callback.from().id())) {
+            return;
+        }
+
+        respondToCommand(message.chat().id(), callback.from().id(), data);
+    }
+
+    private void respondToCommand(long chatId, long userId, String text) {
+        AgentCommandResult result = agentCommandService.processCommand(text, SessionPlatform.TELEGRAM, Long.toString(userId));
+        List<String> selections = result.getSelectionCommands();
+        if (selections.isEmpty()) {
+            client.sendMessage(chatId, result.getText());
+            return;
+        }
+
+        InlineKeyboardButton[] buttons = IntStream.range(0, selections.size())
+                .mapToObj(index -> new InlineKeyboardButton(Integer.toString(index + 1))
+                        .callbackData(selections.get(index)))
+                .toArray(InlineKeyboardButton[]::new);
+        client.sendMessage(chatId, result.getText(), new InlineKeyboardMarkup(buttons));
     }
 
     private void responseToUser(long chatId, long userId, String text) {

@@ -2,6 +2,8 @@ package ru.hits.ai.client.telegram.core;
 
 import com.pengrad.telegrambot.TelegramBot;
 import com.pengrad.telegrambot.UpdatesListener;
+import com.pengrad.telegrambot.model.request.InlineKeyboardMarkup;
+import com.pengrad.telegrambot.request.AnswerCallbackQuery;
 import com.pengrad.telegrambot.request.GetUpdates;
 import com.pengrad.telegrambot.request.SendMessage;
 import com.pengrad.telegrambot.response.SendResponse;
@@ -52,12 +54,20 @@ class TelegramClient {
 
         GetUpdates request = new GetUpdates()
                 .timeout(settings.getPollTimeoutSeconds())
-                .allowedUpdates("message");
+                .allowedUpdates("message", "callback_query");
 
         bot.setUpdatesListener(listener, failure -> log.warn("Ошибка запроса обновлений Telegram"), request);
     }
 
+    public void answerCallbackQuery(String callbackId) {
+        bot.execute(new AnswerCallbackQuery(callbackId));
+    }
+
     public void sendMessage(long chatId, String text) {
+        sendMessage(chatId, text, null);
+    }
+
+    public void sendMessage(long chatId, String text, InlineKeyboardMarkup keyboard) {
         if (!isConfigured()) {
             return;
         }
@@ -69,13 +79,17 @@ class TelegramClient {
                 end--;
             }
 
-            sendMessagePart(chatId, text.substring(start, end));
+            sendMessagePart(chatId, text.substring(start, end), end == text.length() ? keyboard : null);
             start = end;
         }
     }
 
-    private void sendMessagePart(long chatId, String text) {
-        SendResponse response = bot.execute(new SendMessage(chatId, text));
+    private void sendMessagePart(long chatId, String text, InlineKeyboardMarkup keyboard) {
+        SendMessage request = new SendMessage(chatId, text);
+        if (keyboard != null) {
+            request.replyMarkup(keyboard);
+        }
+        SendResponse response = bot.execute(request);
         if (response.isOk()) {
             return;
         }

@@ -11,4 +11,16 @@ public class TelegramMessages {
     public final String TOO_MANY_ATTEMPTS = "Слишком много попыток. Попробуйте позже.";
     public final String AGENT_TEXT_REQUIRED = "Отправь текстовое сообщение.";
     public final String AGENT_UNAVAILABLE = "Не удалось получить ответ агента. Попробуй ещё раз позже.";
+
+    public final String COMMANDS_HEADER = "Доступные команды:\n";
+    public final String UNKNOWN_COMMAND = "Неизвестная команда.";
+    public final String NEW_SESSION_CREATED = "Новая сессия создана";
+    public final String NO_SESSIONS = "Сессий пока нет. Чтобы создать диалог, отправьте сообщение или /new_session";
+    public final String RECENT_SESSIONS_HEADER = "Последние сессии";
+    public final String CURRENT_SESSION_MARKER = " (текущая)";
+    public final String CURRENT_SESSION_DETAILS = "Текущая сессия\n%s\nUUID %s";
+    public final String NO_ACTIVE_SESSION = "Активной сессии пока нет. Отправьте сообщение, /new_session или выберите диалог через /sessions.";
+    public final String SWITCH_SESSION_USAGE = "Укажите UUID через /switch_session <UUID> или выберите сессию через /sessions.";
+    public final String SESSION_OPENED = "Открыта сессия «%s».";
+    public final String SESSION_NOT_FOUND = "Сессия не найдена. Откройте /sessions, чтобы выбрать другую.";
 }

@@ -1,0 +1,18 @@
+package ru.hits.ai.application.models.command;
+
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+
+import java.util.List;
+
+@Getter
+@AllArgsConstructor
+public class AgentCommandResult {
+
+    private final String text;
+    private final List<String> selectionCommands;
+
+    public AgentCommandResult(String text) {
+        this(text, List.of());
+    }
+}

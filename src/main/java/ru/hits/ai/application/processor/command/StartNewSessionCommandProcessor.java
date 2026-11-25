@@ -4,7 +4,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import ru.hits.ai.application.enums.AgentCommands;
 import ru.hits.ai.application.enums.SessionPlatform;
+import ru.hits.ai.application.models.command.AgentCommandResult;
 import ru.hits.ai.application.service.session.SessionService;
+import ru.hits.ai.client.telegram.settings.TelegramMessages;
 
 @Service
 @RequiredArgsConstructor
@@ -13,9 +15,9 @@ public class StartNewSessionCommandProcessor implements AgentCommandProcessor {
     private final SessionService sessionService;
 
     @Override
-    public String process(SessionPlatform platform, String platformUserId) {
+    public AgentCommandResult process(SessionPlatform platform, String platformUserId, String arguments) {
         sessionService.startNewSession(platform, platformUserId);
-        return "Новая сессия создана";
+        return new AgentCommandResult(TelegramMessages.NEW_SESSION_CREATED);
     }
 
     @Override

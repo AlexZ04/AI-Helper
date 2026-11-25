@@ -31,7 +31,11 @@ public class TelegramLongPoll {
         int lastConfirmedUpdate = UpdatesListener.CONFIRMED_UPDATES_NONE;
         for (Update update : updates) {
             try {
-                adapter.handleIncomingMessage(update.message());
+                if (update.callbackQuery() == null) {
+                    adapter.handleIncomingMessage(update.message());
+                } else {
+                    adapter.handleCallbackQuery(update.callbackQuery());
+                }
                 lastConfirmedUpdate = update.updateId();
             } catch (RuntimeException failure) {
                 log.warn("Ошибка обработки обновления Telegram {}: {}", update.updateId(), failure.getClass().getSimpleName());

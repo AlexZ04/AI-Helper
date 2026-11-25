@@ -8,6 +8,9 @@ import lombok.RequiredArgsConstructor;
 public enum AgentCommands {
 
     START_NEW_SESSION("/new_session", "Начать новую сессию."),
+    LIST_SESSIONS("/sessions", "Показать последние сессии и выбрать диалог."),
+    CURRENT_SESSION("/current_session", "Показать текущую сессию."),
+    SWITCH_SESSION("/switch_session", "Открыть сессию по UUID: /switch_session <UUID>."),
     HELP("/help", "Показать список доступных команд.");
 
     private final String value;
