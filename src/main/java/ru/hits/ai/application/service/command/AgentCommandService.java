@@ -33,6 +33,9 @@ public class AgentCommandService {
 
         AgentCommandProcessor processor = processorsMap.get(command);
         if (processor == null) {
+            processor = processorsMap.get(command.replace('_', '-'));
+        }
+        if (processor == null) {
             return new AgentCommandResult(TelegramMessages.UNKNOWN_COMMAND);
         }
 

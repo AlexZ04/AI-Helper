@@ -35,6 +35,9 @@ public class SessionMessage {
     @Column(nullable = false, length = 16)
     private MessageRole role;
 
+    @Column(length = 64, updatable = false)
+    private String modelAlias;
+
     @Column(columnDefinition = "text")
     private String content;
 

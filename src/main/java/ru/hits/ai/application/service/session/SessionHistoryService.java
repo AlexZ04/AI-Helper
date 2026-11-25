@@ -4,9 +4,12 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
+import ru.hits.ai.application.enums.AiModel;
 import ru.hits.ai.application.enums.MessageRole;
 import ru.hits.ai.application.models.litellm.ChatMessageRequest;
 import ru.hits.ai.application.models.litellm.ChatToolCall;
+import ru.hits.ai.application.models.session.SessionContext;
 import ru.hits.ai.application.utils.AgentMessageUtils;
 import ru.hits.ai.domain.entity.session.Session;
 import ru.hits.ai.domain.entity.session.SessionMessage;
@@ -29,26 +32,45 @@ public class SessionHistoryService {
     private final SessionRepository sessionRepository;
     private final SessionMessageRepository messageRepository;
     private final ObjectMapper objectMapper;
+    private final SessionService sessionService;
 
     @Transactional(propagation = Propagation.MANDATORY)
-    public List<ChatMessageRequest> loadHistoryForUpdate(UUID sessionId) {
-        sessionRepository.findLockedById(sessionId)
+    public SessionContext loadHistoryForUpdate(UUID sessionId) {
+        Session session = sessionRepository.findLockedById(sessionId)
                 .orElseThrow(() -> new IllegalArgumentException("Сессия не найдена: " + sessionId));
+        String modelAlias = sessionService.resolveModel(session);
+        List<SessionMessage> history = messageRepository.findAllBySessionIdOrderBySequenceNumberAsc(sessionId);
+        int nativeHistoryStart = history.size();
+        while (nativeHistoryStart > 0 && modelAlias.equals(getStoredModel(history.get(nativeHistoryStart - 1)))) {
+            nativeHistoryStart--;
+        }
 
-        return messageRepository.findAllBySessionIdOrderBySequenceNumberAsc(sessionId).stream()
-                .map(this::toChatMessage)
-                .toList();
+        List<ChatMessageRequest> messages = new ArrayList<>();
+        if (nativeHistoryStart > 0) {
+            List<ChatMessageRequest> transcript = history.subList(0, nativeHistoryStart).stream()
+                    .filter(message -> StringUtils.hasText(message.getContent()))
+                    .map(message -> AgentMessageUtils.createMessage(message.getRole().toApiValue(), message.getContent()))
+                    .toList();
+            messages.add(AgentMessageUtils.createMessage(MessageRole.USER.toApiValue(),
+                    "История диалога до смены модели (переписка в JSON):\n" + objectMapper.writeValueAsString(transcript)));
+        }
+        history.subList(nativeHistoryStart, history.size()).stream().map(this::toChatMessage).forEach(messages::add);
+        return new SessionContext(modelAlias, List.copyOf(messages), history.size());
+    }
+
+    private String getStoredModel(SessionMessage message) {
+        return message.getModelAlias() == null ? AiModel.DEEPSEEK_FLASH.getAlias() : message.getModelAlias();
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
-    public void appendMessages(UUID sessionId, long previousMessageCount, List<ChatMessageRequest> messages) {
+    public void appendMessages(UUID sessionId, SessionContext context, List<ChatMessageRequest> messages) {
         Session session = sessionRepository.getReferenceById(sessionId);
         List<SessionMessage> newMessages = new ArrayList<>(messages.size());
         Instant currentTime = Instant.now();
 
-        long sequenceNumber = previousMessageCount;
+        long sequenceNumber = context.getStoredMessageCount();
         for (ChatMessageRequest message : messages) {
-            newMessages.add(createNewSessionMessage(session, message, ++sequenceNumber, currentTime));
+            newMessages.add(createNewSessionMessage(session, message, ++sequenceNumber, currentTime, context.getModelAlias()));
         }
         messageRepository.saveAll(newMessages);
         session.setUpdatedAt(currentTime);
@@ -68,10 +90,11 @@ public class SessionHistoryService {
         return message;
     }
 
-    private SessionMessage createNewSessionMessage(Session session, ChatMessageRequest message, long sequenceNumber, Instant currentTime) {
+    private SessionMessage createNewSessionMessage(Session session, ChatMessageRequest message, long sequenceNumber, Instant currentTime, String modelAlias) {
         return new SessionMessage()
                 .setSession(session)
                 .setSequenceNumber(sequenceNumber)
+                .setModelAlias(modelAlias)
                 .setRole(MessageRole.fromApiValue(message.getRole()))
                 .setContent(message.getContent())
                 .setToolCalls(message.getToolCalls() == null ? null : objectMapper.writeValueAsString(message.getToolCalls()))

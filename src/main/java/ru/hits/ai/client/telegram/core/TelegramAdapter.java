@@ -92,12 +92,19 @@ public class TelegramAdapter {
                 || message.chat().id() == null || callback.from() == null || callback.from().id() == null
                 || Boolean.TRUE.equals(callback.from().isBot())
                 || !message.chat().id().equals(callback.from().id())
-                || data == null || !data.startsWith(AgentCommands.SWITCH_SESSION.getValue() + " ")
+                || data == null || !isCommandCallback(data)
                 || !isUserAuthorized(callback.from().id())) {
             return;
         }
 
         respondToCommand(message.chat().id(), callback.from().id(), data);
+    }
+
+    private boolean isCommandCallback(String data) {
+        String changeModel = AgentCommands.CHANGE_MODEL.getValue();
+        return data.startsWith(AgentCommands.SWITCH_SESSION.getValue() + " ")
+                || data.equals(changeModel)
+                || data.startsWith(changeModel + " ");
     }
 
     private void respondToCommand(long chatId, long userId, String text) {

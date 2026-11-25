@@ -5,11 +5,13 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.Accessors;
+import org.hibernate.annotations.DynamicUpdate;
 
 import java.time.Instant;
 import java.util.UUID;
 
 @Entity
+@DynamicUpdate
 @Table(name = "sessions")
 @Getter
 @Setter
@@ -23,6 +25,9 @@ public class Session {
 
     @Column(nullable = false)
     private String title;
+
+    @Column(length = 64)
+    private String modelAlias;
 
     @Column(nullable = false, updatable = false)
     private Instant createdAt;

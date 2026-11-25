@@ -3,6 +3,106 @@ model_list:
     litellm_params:
       model: openrouter/deepseek/deepseek-v4-flash
       api_key: os.environ/LLM_PROVIDER_API_KEY
+  - model_name: gpt-5-nano
+    litellm_params:
+      model: openrouter/openai/gpt-5-nano
+      api_key: os.environ/LLM_PROVIDER_API_KEY
+  - model_name: gpt-5-mini
+    litellm_params:
+      model: openrouter/openai/gpt-5-mini
+      api_key: os.environ/LLM_PROVIDER_API_KEY
+  - model_name: claude-haiku
+    litellm_params:
+      model: openrouter/anthropic/claude-haiku-4.5
+      api_key: os.environ/LLM_PROVIDER_API_KEY
+  - model_name: claude-sonnet
+    litellm_params:
+      model: openrouter/anthropic/claude-sonnet-4.6
+      api_key: os.environ/LLM_PROVIDER_API_KEY
+  - model_name: claude-opus
+    litellm_params:
+      model: openrouter/anthropic/claude-opus-4.7
+      api_key: os.environ/LLM_PROVIDER_API_KEY
+  - model_name: gemini-flash
+    litellm_params:
+      model: openrouter/google/gemini-3.7-flash
+      api_key: os.environ/LLM_PROVIDER_API_KEY
+  - model_name: gemini-pro
+    litellm_params:
+      model: openrouter/google/gemini-3.1-pro-preview
+      api_key: os.environ/LLM_PROVIDER_API_KEY
+  - model_name: grok
+    litellm_params:
+      model: openrouter/x-ai/grok-4.7
+      api_key: os.environ/LLM_PROVIDER_API_KEY
+  - model_name: grok-4.6
+    litellm_params:
+      model: openrouter/x-ai/grok-4.6
+      api_key: os.environ/LLM_PROVIDER_API_KEY
+  - model_name: grok-4.3
+    litellm_params:
+      model: openrouter/x-ai/grok-4.3
+      api_key: os.environ/LLM_PROVIDER_API_KEY
+  - model_name: qwen-flash
+    litellm_params:
+      model: openrouter/qwen/qwen3.8-flash
+      api_key: os.environ/LLM_PROVIDER_API_KEY
+  - model_name: gpt-6-luna
+    litellm_params:
+      model: openrouter/openai/gpt-6-luna
+      api_key: os.environ/LLM_PROVIDER_API_KEY
+  - model_name: gpt-6.2-sol
+    litellm_params:
+      model: openrouter/openai/gpt-6.2-sol
+      api_key: os.environ/LLM_PROVIDER_API_KEY
+  - model_name: gpt-6.2-astra
+    litellm_params:
+      model: openrouter/openai/gpt-6.2-astra
+      api_key: os.environ/LLM_PROVIDER_API_KEY
+  - model_name: claude-haiku-5.5
+    litellm_params:
+      model: openrouter/anthropic/claude-haiku-5.5
+      api_key: os.environ/LLM_PROVIDER_API_KEY
+  - model_name: claude-sonnet-5.5
+    litellm_params:
+      model: openrouter/anthropic/claude-sonnet-5.5
+      api_key: os.environ/LLM_PROVIDER_API_KEY
+  - model_name: claude-opus-5.5
+    litellm_params:
+      model: openrouter/anthropic/claude-opus-5.5
+      api_key: os.environ/LLM_PROVIDER_API_KEY
+  - model_name: claude-fable-5.2
+    litellm_params:
+      model: openrouter/anthropic/claude-fable-5.2
+      api_key: os.environ/LLM_PROVIDER_API_KEY
+  - model_name: gemini-3.8-flash
+    litellm_params:
+      model: openrouter/google/gemini-3.8-flash
+      api_key: os.environ/LLM_PROVIDER_API_KEY
+  - model_name: gemini-4-hydrogen
+    litellm_params:
+      model: openrouter/google/gemini-4-hydrogen
+      api_key: os.environ/LLM_PROVIDER_API_KEY
+  - model_name: gemini-4-carbon
+    litellm_params:
+      model: openrouter/google/gemini-4-carbon
+      api_key: os.environ/LLM_PROVIDER_API_KEY
+  - model_name: gemini-4-neon
+    litellm_params:
+      model: openrouter/google/gemini-4-neon
+      api_key: os.environ/LLM_PROVIDER_API_KEY
+  - model_name: qwen-4-max
+    litellm_params:
+      model: openrouter/qwen/qwen4-max
+      api_key: os.environ/LLM_PROVIDER_API_KEY
+  - model_name: deepseek-4.1-flash
+    litellm_params:
+      model: openrouter/deepseek/deepseek-v4.1-flash
+      api_key: os.environ/LLM_PROVIDER_API_KEY
+  - model_name: deepseek-4.1-flash-1017
+    litellm_params:
+      model: openrouter/deepseek/deepseek-v4.1-flash-1017
+      api_key: os.environ/LLM_PROVIDER_API_KEY
 
 general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="
+          http://www.liquibase.org/xml/ns/dbchangelog
+          https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.9.xsd">
+
+    <changeSet id="003-session-model" author="a.zinovjev">
+        <addColumn tableName="sessions">
+            <column name="model_alias" type="varchar(64)"/>
+        </addColumn>
+        <addColumn tableName="messages">
+            <column name="model_alias" type="varchar(64)"/>
+        </addColumn>
+        <rollback>
+            <dropColumn tableName="messages" columnName="model_alias"/>
+            <dropColumn tableName="sessions" columnName="model_alias"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

@@ -11,6 +11,7 @@ import ru.hits.ai.agent.tool.Tool;
 import ru.hits.ai.application.enums.MessageRole;
 import ru.hits.ai.application.event.FirstSessionMessageSaved;
 import ru.hits.ai.application.models.litellm.*;
+import ru.hits.ai.application.models.session.SessionContext;
 import ru.hits.ai.application.service.session.SessionHistoryService;
 import ru.hits.ai.application.utils.AgentMessageUtils;
 import ru.hits.ai.infrastructure.litellm.LiteLlmClient;
@@ -63,23 +64,23 @@ public class Agent {
             return Optional.empty();
         }
 
-        List<ChatMessageRequest> history = sessionHistoryService.loadHistoryForUpdate(sessionId);
+        SessionContext context = sessionHistoryService.loadHistoryForUpdate(sessionId);
 
         List<ChatMessageRequest> initialMessages = new ArrayList<>();
         initialMessages.add(AgentMessageUtils.createMessage(MessageRole.SYSTEM.toApiValue(), systemPrompt));
-        initialMessages.addAll(history);
+        initialMessages.addAll(context.getMessages());
 
         ChatMessageRequest userMessage = AgentMessageUtils.createMessage(MessageRole.USER.toApiValue(), message);
         initialMessages.add(userMessage);
 
-        List<ChatMessageRequest> generatedMessages = processTools(initialMessages);
+        List<ChatMessageRequest> generatedMessages = processTools(context.getModelAlias(), initialMessages);
 
         List<ChatMessageRequest> newMessages = new ArrayList<>();
         newMessages.add(userMessage);
         newMessages.addAll(generatedMessages);
-        sessionHistoryService.appendMessages(sessionId, history.size(), newMessages);
+        sessionHistoryService.appendMessages(sessionId, context, newMessages);
 
-        if (history.isEmpty()) {
+        if (context.getStoredMessageCount() == 0) {
             eventPublisher.publishEvent(new FirstSessionMessageSaved(sessionId, message));
         }
 
@@ -90,11 +91,11 @@ public class Agent {
                 .filter(StringUtils::hasText);
     }
 
-    private List<ChatMessageRequest> processTools(List<ChatMessageRequest> initialMessages) {
+    private List<ChatMessageRequest> processTools(String modelAlias, List<ChatMessageRequest> initialMessages) {
         List<ChatMessageRequest> messages = new ArrayList<>(initialMessages);
 
         for (int round = 0; round <= maxToolRounds; round++) {
-            ChatMessageResponse response = liteLlmClient.request(messages, toolDefinitions)
+            ChatMessageResponse response = liteLlmClient.request(modelAlias, messages, toolDefinitions)
                     .orElse(null);
 
             if (response == null) {

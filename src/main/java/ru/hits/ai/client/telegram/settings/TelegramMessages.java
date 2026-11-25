@@ -25,4 +25,12 @@ public class TelegramMessages {
     public final String MORE_SESSIONS = "Ещё";
     public final String SESSION_OPENED = "Открыта сессия «%s».";
     public final String SESSION_NOT_FOUND = "Сессия не найдена. Проверьте название или откройте /sessions.";
+
+    public final String CHOOSE_MODEL_FAMILY = "Выберите семейство модели для текущей сессии.";
+    public final String CHOOSE_MODEL = "Выберите модель %s";
+    public final String CURRENT_MODEL_MARKER = " (текущая)";
+    public final String ALL_MODEL_FAMILIES = "Все семейства";
+    public final String MODEL_CHANGED = "Для текущей сессии выбрана %s.";
+    public final String UNKNOWN_MODEL = "Модель не найдена. Откройте /change_model и выберите вариант из списка.";
+    public final String CURRENT_MODEL = "Текущая модель: %s";
 }

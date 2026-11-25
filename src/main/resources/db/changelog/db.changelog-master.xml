@@ -8,5 +8,6 @@
 
     <include file="db/changelog/001-platform-access.xml"/>
     <include file="db/changelog/002-sessions.xml"/>
+    <include file="db/changelog/003-session-model.xml"/>
 
 </databaseChangeLog>

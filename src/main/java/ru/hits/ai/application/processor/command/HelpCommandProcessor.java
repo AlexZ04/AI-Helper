@@ -15,7 +15,7 @@ public class HelpCommandProcessor implements AgentCommandProcessor {
     @Override
     public AgentCommandResult process(SessionPlatform platform, String platformUserId, String arguments) {
         String text = Arrays.stream(AgentCommands.values())
-                .map(command -> command.getValue() + " — " + command.getDescription())
+                .map(command -> command.getValue() + " - " + command.getDescription())
                 .collect(Collectors.joining("\n", TelegramMessages.COMMANDS_HEADER, ""));
         return new AgentCommandResult(text);
     }

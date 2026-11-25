@@ -1,10 +1,12 @@
 package ru.hits.ai.application.service.session;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import ru.hits.ai.application.enums.AiModel;
 import ru.hits.ai.application.enums.SessionPlatform;
 import ru.hits.ai.domain.entity.session.ActiveSession;
 import ru.hits.ai.domain.entity.session.Session;
@@ -24,6 +26,9 @@ public class SessionService {
 
     private final SessionRepository sessionRepository;
     private final ActiveSessionRepository activeSessionRepository;
+
+    @Value("${ai-helper.litellm.model}")
+    private String defaultModel;
 
     @Transactional
     public UUID getOrCreateActiveSession(SessionPlatform platform, String platformUserId) {
@@ -79,6 +84,23 @@ public class SessionService {
         sessionRepository.findLockedById(sessionId)
                 .filter(session -> DEFAULT_TITLE.equals(session.getTitle()))
                 .ifPresent(session -> session.setTitle(title));
+    }
+
+    @Transactional(readOnly = true)
+    public String findActiveModel(SessionPlatform platform, String platformUserId) {
+        return findActiveSession(platform, platformUserId)
+                .map(this::resolveModel)
+                .orElse(defaultModel);
+    }
+
+    @Transactional
+    public void selectModel(SessionPlatform platform, String platformUserId, AiModel model) {
+        UUID sessionId = getOrCreateActiveSession(platform, platformUserId);
+        sessionRepository.findLockedById(sessionId).orElseThrow().setModelAlias(model.getAlias());
+    }
+
+    public String resolveModel(Session session) {
+        return session.getModelAlias() == null ? defaultModel : session.getModelAlias();
     }
 
     private ActiveSession findActiveSelection(SessionPlatform platform, String platformUserId) {

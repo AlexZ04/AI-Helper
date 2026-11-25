@@ -59,7 +59,11 @@ public class LiteLlmClient {
     }
 
     public Optional<ChatMessageResponse> request(List<ChatMessageRequest> messages, List<ChatToolDefinition> tools) {
-        ChatCompletionRequestBody request = new ChatCompletionRequestBody(model, messages, maxOutputTokens, tools);
+        return request(model, messages, tools);
+    }
+
+    public Optional<ChatMessageResponse> request(String modelAlias, List<ChatMessageRequest> messages, List<ChatToolDefinition> tools) {
+        ChatCompletionRequestBody request = new ChatCompletionRequestBody(modelAlias, messages, maxOutputTokens, tools);
 
         try {
             return processResponse(retrieveResponse(request));

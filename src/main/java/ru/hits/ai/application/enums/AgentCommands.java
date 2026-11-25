@@ -11,6 +11,8 @@ public enum AgentCommands {
     LIST_SESSIONS("/sessions", "Показать последние сессии и выбрать диалог."),
     CURRENT_SESSION("/current_session", "Показать текущую сессию."),
     SWITCH_SESSION("/switch_session", "Открыть сессию по названию: /switch_session <название>."),
+    CHANGE_MODEL("/change_model", "Выбрать модель для текущей сессии."),
+    CURRENT_MODEL("/current_model", "Показать текущую модель."),
     HELP("/help", "Показать список доступных команд.");
 
     private final String value;
