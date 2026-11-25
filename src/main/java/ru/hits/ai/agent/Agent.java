@@ -30,6 +30,9 @@ public class Agent {
     private final List<Tool> tools;
     private final ObjectMapper objectMapper;
 
+    @Value("${ai-helper.agent.system-prompt}")
+    private String systemPrompt;
+
     @Value("${ai-helper.agent.max-tool-rounds}")
     private int maxToolRounds;
 
@@ -51,7 +54,10 @@ public class Agent {
             return Optional.empty();
         }
 
-        return processTools(List.of(AgentMessageUtils.createMessage("user", message)));
+        return processTools(List.of(
+                AgentMessageUtils.createMessage("system", systemPrompt),
+                AgentMessageUtils.createMessage("user", message)
+        ));
     }
 
     private Optional<String> processTools(List<ChatMessageRequest> initialMessages) {
