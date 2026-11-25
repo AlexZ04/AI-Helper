@@ -13,4 +13,5 @@ public class SessionContext {
     private final String modelAlias;
     private final List<ChatMessageRequest> messages;
     private final int storedMessageCount;
+    private final ChatMessageRequest userMessage;
 }

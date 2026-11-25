@@ -12,6 +12,7 @@ import ru.hits.ai.application.enums.MessageRole;
 import ru.hits.ai.application.event.FirstSessionMessageSaved;
 import ru.hits.ai.application.models.litellm.*;
 import ru.hits.ai.application.models.session.SessionContext;
+import ru.hits.ai.application.service.session.ContextService;
 import ru.hits.ai.application.service.session.SessionHistoryService;
 import ru.hits.ai.application.utils.AgentMessageUtils;
 import ru.hits.ai.infrastructure.litellm.LiteLlmClient;
@@ -36,11 +37,9 @@ public class Agent {
     private final LiteLlmClient liteLlmClient;
     private final List<Tool> tools;
     private final ObjectMapper objectMapper;
+    private final ContextService contextService;
     private final SessionHistoryService sessionHistoryService;
     private final ApplicationEventPublisher eventPublisher;
-
-    @Value("${ai-helper.agent.system-prompt}")
-    private String systemPrompt;
 
     @Value("${ai-helper.agent.max-tool-rounds}")
     private int maxToolRounds;
@@ -64,21 +63,13 @@ public class Agent {
             return Optional.empty();
         }
 
-        SessionContext context = sessionHistoryService.loadHistoryForUpdate(sessionId);
-
-        List<ChatMessageRequest> initialMessages = new ArrayList<>();
-        initialMessages.add(AgentMessageUtils.createMessage(MessageRole.SYSTEM.toApiValue(), systemPrompt));
-        initialMessages.addAll(context.getMessages());
-
-        ChatMessageRequest userMessage = AgentMessageUtils.createMessage(MessageRole.USER.toApiValue(), message);
-        initialMessages.add(userMessage);
-
-        List<ChatMessageRequest> generatedMessages = processTools(context.getModelAlias(), initialMessages);
+        SessionContext context = contextService.createContext(sessionId, message);
+        List<ChatMessageRequest> generatedMessages = processTools(context.getModelAlias(), context.getMessages());
 
         List<ChatMessageRequest> newMessages = new ArrayList<>();
-        newMessages.add(userMessage);
+        newMessages.add(context.getUserMessage());
         newMessages.addAll(generatedMessages);
-        sessionHistoryService.appendMessages(sessionId, context, newMessages);
+        sessionHistoryService.appendMessages(sessionId, context.getModelAlias(), context.getStoredMessageCount(), newMessages);
 
         if (context.getStoredMessageCount() == 0) {
             eventPublisher.publishEvent(new FirstSessionMessageSaved(sessionId, message));
