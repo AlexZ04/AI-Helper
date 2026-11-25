@@ -1,8 +1,9 @@
-package ru.hits.ai.application.service;
+package ru.hits.ai.application.service.command;
 
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import ru.hits.ai.application.enums.SessionPlatform;
 import ru.hits.ai.application.processor.command.AgentCommandProcessor;
 
 import java.util.List;
@@ -23,12 +24,12 @@ public class AgentCommandService {
                 .collect(Collectors.toUnmodifiableMap(processor -> processor.command().getValue(), Function.identity()));
     }
 
-    public String processCommand(String command) {
+    public String processCommand(String command, SessionPlatform platform, String platformUserId) {
         AgentCommandProcessor processor = processorsMap.get(command);
         if (processor == null) {
             return "Неизвестная команда.";
         }
 
-        return processor.process();
+        return processor.process(platform, platformUserId);
     }
 }

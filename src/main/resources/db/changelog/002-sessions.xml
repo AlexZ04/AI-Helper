@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="
+          http://www.liquibase.org/xml/ns/dbchangelog
+          https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.9.xsd">
+
+    <changeSet id="002-sessions" author="a.zinovjev">
+        <createTable tableName="sessions">
+            <column name="id" type="uuid">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="title" type="varchar(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="timestamptz">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="timestamptz">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <createTable tableName="messages">
+            <column name="id" type="uuid">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="session_id" type="uuid">
+                <constraints nullable="false" foreignKeyName="fk_messages_session" references="sessions(id)"/>
+            </column>
+            <column name="sequence_number" type="bigint">
+                <constraints nullable="false"/>
+            </column>
+            <column name="role" type="varchar(16)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="content" type="text"/>
+            <column name="tool_calls" type="jsonb"/>
+            <column name="tool_call_id" type="varchar(255)"/>
+            <column name="reasoning_content" type="text"/>
+            <column name="reasoning_details" type="jsonb"/>
+            <column name="created_at" type="timestamptz">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <addUniqueConstraint tableName="messages" columnNames="session_id, sequence_number"
+                             constraintName="uq_messages_session_sequence"/>
+
+        <createTable tableName="active_sessions">
+            <column name="id" type="uuid">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="platform" type="varchar(32)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="platform_user_id" type="varchar(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="session_id" type="uuid">
+                <constraints nullable="false" foreignKeyName="fk_active_sessions_session" references="sessions(id)"/>
+            </column>
+        </createTable>
+
+        <addUniqueConstraint tableName="active_sessions" columnNames="platform, platform_user_id"
+                             constraintName="uq_active_sessions_platform_user"/>
+
+        <rollback>
+            <dropTable tableName="active_sessions"/>
+            <dropTable tableName="messages"/>
+            <dropTable tableName="sessions"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

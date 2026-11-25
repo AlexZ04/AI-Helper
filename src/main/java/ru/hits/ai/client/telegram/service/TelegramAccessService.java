@@ -4,8 +4,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.hits.ai.client.telegram.common.enums.Platform;
-import ru.hits.ai.domain.entity.TelegramLoginAttempt;
-import ru.hits.ai.domain.entity.TrustedPlatformUser;
+import ru.hits.ai.domain.entity.telegramlogin.TelegramLoginAttempt;
+import ru.hits.ai.domain.entity.telegramlogin.TrustedPlatformUser;
 import ru.hits.ai.domain.repository.TelegramLoginAttemptRepository;
 import ru.hits.ai.domain.repository.TrustedPlatformUserRepository;
 

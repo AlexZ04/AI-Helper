@@ -4,9 +4,12 @@ import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import ru.hits.ai.agent.tool.Tool;
+import ru.hits.ai.application.enums.MessageRole;
 import ru.hits.ai.application.models.litellm.*;
+import ru.hits.ai.application.service.session.SessionHistoryService;
 import ru.hits.ai.application.utils.AgentMessageUtils;
 import ru.hits.ai.infrastructure.litellm.LiteLlmClient;
 import tools.jackson.core.JacksonException;
@@ -17,6 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -29,6 +33,7 @@ public class Agent {
     private final LiteLlmClient liteLlmClient;
     private final List<Tool> tools;
     private final ObjectMapper objectMapper;
+    private final SessionHistoryService sessionHistoryService;
 
     @Value("${ai-helper.agent.system-prompt}")
     private String systemPrompt;
@@ -49,18 +54,36 @@ public class Agent {
                 .toList();
     }
 
-    public Optional<String> respond(String message) {
+    @Transactional
+    public Optional<String> respond(UUID sessionId, String message) {
         if (!StringUtils.hasText(message)) {
             return Optional.empty();
         }
 
-        return processTools(List.of(
-                AgentMessageUtils.createMessage("system", systemPrompt),
-                AgentMessageUtils.createMessage("user", message)
-        ));
+        List<ChatMessageRequest> history = sessionHistoryService.loadHistoryForUpdate(sessionId);
+
+        List<ChatMessageRequest> initialMessages = new ArrayList<>();
+        initialMessages.add(AgentMessageUtils.createMessage(MessageRole.SYSTEM.toApiValue(), systemPrompt));
+        initialMessages.addAll(history);
+
+        ChatMessageRequest userMessage = AgentMessageUtils.createMessage(MessageRole.USER.toApiValue(), message);
+        initialMessages.add(userMessage);
+
+        List<ChatMessageRequest> generatedMessages = processTools(initialMessages);
+
+        List<ChatMessageRequest> newMessages = new ArrayList<>();
+        newMessages.add(userMessage);
+        newMessages.addAll(generatedMessages);
+        sessionHistoryService.appendMessages(sessionId, history.size(), newMessages);
+
+        return Optional.of(newMessages.getLast())
+                .filter(reply -> MessageRole.ASSISTANT.toApiValue()
+                        .equals(reply.getRole()))
+                .map(ChatMessageRequest::getContent)
+                .filter(StringUtils::hasText);
     }
 
-    private Optional<String> processTools(List<ChatMessageRequest> initialMessages) {
+    private List<ChatMessageRequest> processTools(List<ChatMessageRequest> initialMessages) {
         List<ChatMessageRequest> messages = new ArrayList<>(initialMessages);
 
         for (int round = 0; round <= maxToolRounds; round++) {
@@ -68,29 +91,31 @@ public class Agent {
                     .orElse(null);
 
             if (response == null) {
-                return Optional.empty();
+                break;
             }
 
             List<ChatToolCall> toolCalls = response.getToolCalls();
             if (toolCalls == null || toolCalls.isEmpty()) {
-                return Optional.ofNullable(response.getContent())
-                        .filter(StringUtils::hasText);
+                if (StringUtils.hasText(response.getContent())) {
+                    messages.add(AgentMessageUtils.createAssistantMessage(response));
+                }
+                break;
             }
 
             if (round == maxToolRounds || toolCalls.stream()
                     .anyMatch(call -> call == null || !StringUtils.hasText(call.getId()))) {
-                return Optional.empty();
+                break;
             }
 
             messages.add(AgentMessageUtils.createAssistantMessage(response));
             for (ChatToolCall toolCall : toolCalls) {
-                ChatMessageRequest toolResult = AgentMessageUtils.createMessage("tool", executeTool(toolCall));
+                ChatMessageRequest toolResult = AgentMessageUtils.createMessage(MessageRole.TOOL.toApiValue(), executeTool(toolCall));
                 toolResult.setToolCallId(toolCall.getId());
                 messages.add(toolResult);
             }
         }
 
-        return Optional.empty();
+        return List.copyOf(messages.subList(initialMessages.size(), messages.size()));
     }
 
     private String executeTool(ChatToolCall toolCall) {

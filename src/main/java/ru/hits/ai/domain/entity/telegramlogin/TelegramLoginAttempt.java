@@ -1,4 +1,4 @@
-package ru.hits.ai.domain.entity;
+package ru.hits.ai.domain.entity.telegramlogin;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

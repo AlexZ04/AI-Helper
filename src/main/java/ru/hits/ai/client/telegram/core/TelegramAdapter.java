@@ -7,13 +7,16 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import ru.hits.ai.agent.Agent;
-import ru.hits.ai.application.service.AgentCommandService;
+import ru.hits.ai.application.enums.SessionPlatform;
+import ru.hits.ai.application.service.command.AgentCommandService;
+import ru.hits.ai.application.service.session.SessionService;
 import ru.hits.ai.client.telegram.service.TelegramAccessService;
 import ru.hits.ai.client.telegram.settings.TelegramBaseSettings;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Objects;
+import java.util.UUID;
 
 import static ru.hits.ai.client.telegram.settings.TelegramMessages.*;
 
@@ -26,6 +29,7 @@ public class TelegramAdapter {
     private final TelegramClient client;
     private final Agent agent;
     private final AgentCommandService agentCommandService;
+    private final SessionService sessionService;
     private final TelegramAccessService telegramAccessService;
     private final TelegramBaseSettings settings;
 
@@ -58,9 +62,9 @@ public class TelegramAdapter {
 
         if (isUserAuthorized(userId)) {
             if (text.startsWith("/")) {
-                client.sendMessage(chatId, agentCommandService.processCommand(command));
+                client.sendMessage(chatId, agentCommandService.processCommand(command, SessionPlatform.TELEGRAM, userId.toString()));
             } else {
-                responseToUser(chatId, text);
+                responseToUser(chatId, userId, text);
             }
             return;
         }
@@ -68,13 +72,14 @@ public class TelegramAdapter {
         client.sendMessage(chatId, checkAccess(message.from().id(), text));
     }
 
-    private void responseToUser(long chatId, String text) {
+    private void responseToUser(long chatId, long userId, String text) {
         if (text.isBlank()) {
             client.sendMessage(chatId, AGENT_TEXT_REQUIRED);
             return;
         }
 
-        String reply = agent.respond(text)
+        UUID sessionId = sessionService.getOrCreateActiveSession(SessionPlatform.TELEGRAM, Long.toString(userId));
+        String reply = agent.respond(sessionId, text)
                 .orElse(AGENT_UNAVAILABLE);
         client.sendMessage(chatId, reply);
     }
