@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import ru.hits.ai.agent.Agent;
+import ru.hits.ai.application.service.AgentCommandService;
 import ru.hits.ai.client.telegram.service.TelegramAccessService;
 import ru.hits.ai.client.telegram.settings.TelegramBaseSettings;
 
@@ -24,6 +25,7 @@ public class TelegramAdapter {
 
     private final TelegramClient client;
     private final Agent agent;
+    private final AgentCommandService agentCommandService;
     private final TelegramAccessService telegramAccessService;
     private final TelegramBaseSettings settings;
 
@@ -55,7 +57,11 @@ public class TelegramAdapter {
         }
 
         if (isUserAuthorized(userId)) {
-            responseToUser(chatId, text);
+            if (text.startsWith("/")) {
+                client.sendMessage(chatId, agentCommandService.processCommand(command));
+            } else {
+                responseToUser(chatId, text);
+            }
             return;
         }
 
