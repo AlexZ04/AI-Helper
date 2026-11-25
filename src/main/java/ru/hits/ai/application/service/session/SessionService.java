@@ -2,6 +2,7 @@ package ru.hits.ai.application.service.session;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.hits.ai.application.enums.SessionPlatform;
@@ -47,6 +48,16 @@ public class SessionService {
     @Transactional(readOnly = true)
     public List<Session> findRecentSessions(int limit) {
         return sessionRepository.findAllByOrderByUpdatedAtDescIdAsc(PageRequest.ofSize(limit));
+    }
+
+    @Transactional(readOnly = true)
+    public Slice<Session> findSessionsByTitle(String title, int pageNumber, int pageSize) {
+        return sessionRepository.findByTitleIgnoreCaseOrderByCreatedAtDescIdAsc(title, PageRequest.of(pageNumber, pageSize));
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<String> findSessionTitle(UUID sessionId) {
+        return sessionRepository.findById(sessionId).map(Session::getTitle);
     }
 
     @Transactional(readOnly = true)

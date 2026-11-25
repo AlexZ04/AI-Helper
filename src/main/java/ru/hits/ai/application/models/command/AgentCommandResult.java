@@ -11,8 +11,9 @@ public class AgentCommandResult {
 
     private final String text;
     private final List<String> selectionCommands;
+    private final String nextPageCommand;
 
     public AgentCommandResult(String text) {
-        this(text, List.of());
+        this(text, List.of(), null);
     }
 }

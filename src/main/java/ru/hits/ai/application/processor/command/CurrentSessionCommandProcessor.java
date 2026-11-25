@@ -18,7 +18,7 @@ public class CurrentSessionCommandProcessor implements AgentCommandProcessor {
     @Override
     public AgentCommandResult process(SessionPlatform platform, String platformUserId, String arguments) {
         String text = sessionService.findActiveSession(platform, platformUserId)
-                .map(session -> TelegramMessages.CURRENT_SESSION_DETAILS.formatted(SessionDisplayUtils.format(session), session.getId()))
+                .map(session -> TelegramMessages.CURRENT_SESSION_DETAILS.formatted(SessionDisplayUtils.formatSession(session)))
                 .orElse(TelegramMessages.NO_ACTIVE_SESSION);
         return new AgentCommandResult(text);
     }

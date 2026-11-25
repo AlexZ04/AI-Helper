@@ -18,9 +18,11 @@ public class TelegramMessages {
     public final String NO_SESSIONS = "Сессий пока нет. Чтобы создать диалог, отправьте сообщение или /new_session";
     public final String RECENT_SESSIONS_HEADER = "Последние сессии";
     public final String CURRENT_SESSION_MARKER = " (текущая)";
-    public final String CURRENT_SESSION_DETAILS = "Текущая сессия\n%s\nUUID %s";
+    public final String CURRENT_SESSION_DETAILS = "Текущая сессия\n%s";
     public final String NO_ACTIVE_SESSION = "Активной сессии пока нет. Отправьте сообщение, /new_session или выберите диалог через /sessions.";
-    public final String SWITCH_SESSION_USAGE = "Укажите UUID через /switch_session <UUID> или выберите сессию через /sessions.";
+    public final String SWITCH_SESSION_USAGE = "Укажите название через /switch_session <название> или выберите сессию через /sessions.";
+    public final String DUPLICATE_SESSION_TITLES = "Есть несколько сессий с таким названием. Выберите нужную.";
+    public final String MORE_SESSIONS = "Ещё";
     public final String SESSION_OPENED = "Открыта сессия «%s».";
-    public final String SESSION_NOT_FOUND = "Сессия не найдена. Откройте /sessions, чтобы выбрать другую.";
+    public final String SESSION_NOT_FOUND = "Сессия не найдена. Проверьте название или откройте /sessions.";
 }

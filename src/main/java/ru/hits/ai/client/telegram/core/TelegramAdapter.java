@@ -112,7 +112,11 @@ public class TelegramAdapter {
                 .mapToObj(index -> new InlineKeyboardButton(Integer.toString(index + 1))
                         .callbackData(selections.get(index)))
                 .toArray(InlineKeyboardButton[]::new);
-        client.sendMessage(chatId, result.getText(), new InlineKeyboardMarkup(buttons));
+        InlineKeyboardMarkup keyboard = new InlineKeyboardMarkup(buttons);
+        if (result.getNextPageCommand() != null) {
+            keyboard.addRow(new InlineKeyboardButton(MORE_SESSIONS).callbackData(result.getNextPageCommand()));
+        }
+        client.sendMessage(chatId, result.getText(), keyboard);
     }
 
     private void responseToUser(long chatId, long userId, String text) {

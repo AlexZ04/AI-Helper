@@ -10,7 +10,6 @@ import ru.hits.ai.application.utils.SessionDisplayUtils;
 import ru.hits.ai.domain.entity.session.Session;
 import ru.hits.ai.client.telegram.settings.TelegramMessages;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -33,18 +32,7 @@ public class ListSessionsCommandProcessor implements AgentCommandProcessor {
                 .map(Session::getId)
                 .orElse(null);
 
-        StringBuilder text = new StringBuilder(TelegramMessages.RECENT_SESSIONS_HEADER);
-        List<String> selectionCommands = new ArrayList<>();
-        for (Session session : sessions) {
-            text.append('\n').append(selectionCommands.size() + 1).append(". ")
-                    .append(SessionDisplayUtils.format(session));
-
-            if (session.getId().equals(activeSessionId)) {
-                text.append(TelegramMessages.CURRENT_SESSION_MARKER);
-            }
-            selectionCommands.add(AgentCommands.SWITCH_SESSION.getValue() + " " + session.getId());
-        }
-        return new AgentCommandResult(text.toString(), List.copyOf(selectionCommands));
+        return SessionDisplayUtils.prepareSessionSelection(TelegramMessages.RECENT_SESSIONS_HEADER, sessions, activeSessionId, null);
     }
 
     @Override
