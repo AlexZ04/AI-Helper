@@ -137,12 +137,9 @@ public class TelegramAdapter {
         client.sendMessage(chatId, reply);
     }
 
-    private void processStartCommand(Long chatId, Long userId) {
-        if (isUserAuthorized(userId)) {
-            client.sendMessage(chatId, START_MESSAGE_FOR_AUTHORIZED_PERSON);
-        } else {
-            client.sendMessage(chatId, settings.getStartMessage());
-        }
+    private void processStartCommand(long chatId, long userId) {
+        sessionService.startNewSession(SessionPlatform.TELEGRAM, Long.toString(userId));
+        client.sendMessage(chatId, settings.getStartMessage());
     }
 
     private boolean isUserAuthorized(Long userId) {
