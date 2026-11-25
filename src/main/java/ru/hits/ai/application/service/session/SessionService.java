@@ -63,6 +63,13 @@ public class SessionService {
         return session;
     }
 
+    @Transactional
+    public void updateTitleIfDefault(UUID sessionId, String title) {
+        sessionRepository.findLockedById(sessionId)
+                .filter(session -> DEFAULT_TITLE.equals(session.getTitle()))
+                .ifPresent(session -> session.setTitle(title));
+    }
+
     private ActiveSession findActiveSelection(SessionPlatform platform, String platformUserId) {
         return activeSessionRepository.findByPlatformAndPlatformUserId(platform, platformUserId)
                 .orElseGet(() -> new ActiveSession()

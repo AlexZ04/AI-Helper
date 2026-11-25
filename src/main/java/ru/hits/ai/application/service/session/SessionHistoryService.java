@@ -41,13 +41,14 @@ public class SessionHistoryService {
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
-    public void appendMessages(UUID sessionId, long sequenceNumber, List<ChatMessageRequest> messages) {
+    public void appendMessages(UUID sessionId, long previousMessageCount, List<ChatMessageRequest> messages) {
         Session session = sessionRepository.getReferenceById(sessionId);
         List<SessionMessage> newMessages = new ArrayList<>(messages.size());
         Instant currentTime = Instant.now();
 
+        long sequenceNumber = previousMessageCount;
         for (ChatMessageRequest message : messages) {
-            newMessages.add(createNewSessionMessage(session, message, sequenceNumber, currentTime));
+            newMessages.add(createNewSessionMessage(session, message, ++sequenceNumber, currentTime));
         }
         messageRepository.saveAll(newMessages);
         session.setUpdatedAt(currentTime);
@@ -70,7 +71,7 @@ public class SessionHistoryService {
     private SessionMessage createNewSessionMessage(Session session, ChatMessageRequest message, long sequenceNumber, Instant currentTime) {
         return new SessionMessage()
                 .setSession(session)
-                .setSequenceNumber(++sequenceNumber)
+                .setSequenceNumber(sequenceNumber)
                 .setRole(MessageRole.fromApiValue(message.getRole()))
                 .setContent(message.getContent())
                 .setToolCalls(message.getToolCalls() == null ? null : objectMapper.writeValueAsString(message.getToolCalls()))

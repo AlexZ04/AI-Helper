@@ -3,11 +3,13 @@ package ru.hits.ai.agent;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import ru.hits.ai.agent.tool.Tool;
 import ru.hits.ai.application.enums.MessageRole;
+import ru.hits.ai.application.event.FirstSessionMessageSaved;
 import ru.hits.ai.application.models.litellm.*;
 import ru.hits.ai.application.service.session.SessionHistoryService;
 import ru.hits.ai.application.utils.AgentMessageUtils;
@@ -34,6 +36,7 @@ public class Agent {
     private final List<Tool> tools;
     private final ObjectMapper objectMapper;
     private final SessionHistoryService sessionHistoryService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Value("${ai-helper.agent.system-prompt}")
     private String systemPrompt;
@@ -75,6 +78,10 @@ public class Agent {
         newMessages.add(userMessage);
         newMessages.addAll(generatedMessages);
         sessionHistoryService.appendMessages(sessionId, history.size(), newMessages);
+
+        if (history.isEmpty()) {
+            eventPublisher.publishEvent(new FirstSessionMessageSaved(sessionId, message));
+        }
 
         return Optional.of(newMessages.getLast())
                 .filter(reply -> MessageRole.ASSISTANT.toApiValue()
