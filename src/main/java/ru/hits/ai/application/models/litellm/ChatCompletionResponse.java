@@ -10,4 +10,5 @@ import java.util.List;
 public class ChatCompletionResponse {
 
     private List<ChatCompletionChoice> choices;
+    private ChatCompletionUsage usage;
 }

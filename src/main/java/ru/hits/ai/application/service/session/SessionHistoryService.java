@@ -7,8 +7,10 @@ import org.springframework.transaction.annotation.Transactional;
 import ru.hits.ai.application.enums.MessageRole;
 import ru.hits.ai.application.models.litellm.ChatMessageRequest;
 import ru.hits.ai.application.models.session.SessionHistory;
+import ru.hits.ai.domain.entity.session.ContextCompaction;
 import ru.hits.ai.domain.entity.session.Session;
 import ru.hits.ai.domain.entity.session.SessionMessage;
+import ru.hits.ai.domain.repository.ContextCompactionRepository;
 import ru.hits.ai.domain.repository.SessionMessageRepository;
 import ru.hits.ai.domain.repository.SessionRepository;
 import tools.jackson.databind.ObjectMapper;
@@ -16,6 +18,7 @@ import tools.jackson.databind.ObjectMapper;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -24,6 +27,7 @@ public class SessionHistoryService {
 
     private final SessionRepository sessionRepository;
     private final SessionMessageRepository messageRepository;
+    private final ContextCompactionRepository compactionRepository;
     private final ObjectMapper objectMapper;
     private final SessionService sessionService;
 
@@ -31,17 +35,27 @@ public class SessionHistoryService {
     public SessionHistory loadHistoryForUpdate(UUID sessionId) {
         Session session = sessionRepository.findLockedById(sessionId)
                 .orElseThrow(() -> new IllegalArgumentException("Сессия не найдена: " + sessionId));
-        List<SessionMessage> messages = messageRepository.findAllBySessionIdOrderBySequenceNumberAsc(sessionId);
-        return new SessionHistory(sessionService.resolveModel(session), messages);
+        ContextCompaction compaction = findLatestCompaction(sessionId).orElse(null);
+
+        long compactedSequence = compaction == null ? 0 : compaction.getLastSequenceNumber();
+        List<SessionMessage> messages = messageRepository.findAllBySessionIdAndSequenceNumberGreaterThanOrderBySequenceNumberAsc(
+                sessionId, compactedSequence);
+        long lastSequenceNumber = messages.isEmpty() ? compactedSequence : messages.getLast().getSequenceNumber();
+
+        return new SessionHistory(sessionService.resolveModel(session), compaction, lastSequenceNumber, List.copyOf(messages));
+    }
+
+    Optional<ContextCompaction> findLatestCompaction(UUID sessionId) {
+        return compactionRepository.findFirstBySessionIdOrderByLastSequenceNumberDesc(sessionId);
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
-    public void appendMessages(UUID sessionId, String modelAlias, long previousMessageCount, List<ChatMessageRequest> messages) {
+    public void appendMessages(UUID sessionId, String modelAlias, long lastSequenceNumber, List<ChatMessageRequest> messages) {
         Session session = sessionRepository.getReferenceById(sessionId);
         List<SessionMessage> newMessages = new ArrayList<>(messages.size());
         Instant currentTime = Instant.now();
 
-        long sequenceNumber = previousMessageCount;
+        long sequenceNumber = lastSequenceNumber;
         for (ChatMessageRequest message : messages) {
             newMessages.add(createNewSessionMessage(session, message, ++sequenceNumber, currentTime, modelAlias));
         }

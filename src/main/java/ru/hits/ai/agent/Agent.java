@@ -11,12 +11,12 @@ import ru.hits.ai.application.event.FirstSessionMessageSaved;
 import ru.hits.ai.application.models.litellm.ChatMessageRequest;
 import ru.hits.ai.application.models.litellm.ChatMessageResponse;
 import ru.hits.ai.application.models.litellm.ChatToolCall;
+import ru.hits.ai.application.models.litellm.ChatToolDefinition;
 import ru.hits.ai.application.models.session.SessionContext;
 import ru.hits.ai.application.service.session.ContextService;
 import ru.hits.ai.application.service.session.SessionHistoryService;
 import ru.hits.ai.application.service.tool.ToolExecutorService;
 import ru.hits.ai.application.utils.AgentMessageUtils;
-import ru.hits.ai.infrastructure.litellm.LiteLlmClient;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -27,7 +27,6 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class Agent {
 
-    private final LiteLlmClient liteLlmClient;
     private final ToolExecutorService toolExecutorService;
     private final ContextService contextService;
     private final SessionHistoryService sessionHistoryService;
@@ -43,14 +42,18 @@ public class Agent {
         }
 
         SessionContext context = contextService.createContext(sessionId, message);
-        List<ChatMessageRequest> generatedMessages = processRequest(context.getModelAlias(), context.getMessages());
+        List<ChatToolDefinition> tools = toolExecutorService.getToolDefinitions();
+        List<ChatMessageRequest> generatedMessages = processRequest(context, tools);
 
         List<ChatMessageRequest> newMessages = new ArrayList<>();
         newMessages.add(context.getUserMessage());
         newMessages.addAll(generatedMessages);
-        sessionHistoryService.appendMessages(sessionId, context.getModelAlias(), context.getStoredMessageCount(), newMessages);
+        long lastSequenceNumber = context.getHistory()
+                .getLastSequenceNumber();
+        sessionHistoryService.appendMessages(sessionId, context.getHistory().getModelAlias(), lastSequenceNumber, newMessages);
+        contextService.checkAfterTurn(context, generatedMessages, tools);
 
-        if (context.getStoredMessageCount() == 0) {
+        if (lastSequenceNumber == 0) {
             eventPublisher.publishEvent(new FirstSessionMessageSaved(sessionId, message));
         }
 
@@ -61,11 +64,11 @@ public class Agent {
                 .filter(StringUtils::hasText);
     }
 
-    private List<ChatMessageRequest> processRequest(String modelAlias, List<ChatMessageRequest> initialMessages) {
-        List<ChatMessageRequest> messages = new ArrayList<>(initialMessages);
+    private List<ChatMessageRequest> processRequest(SessionContext context, List<ChatToolDefinition> tools) {
+        List<ChatMessageRequest> messages = new ArrayList<>();
 
         for (int round = 0; round <= maxToolRounds; round++) {
-            ChatMessageResponse response = liteLlmClient.request(modelAlias, messages, toolExecutorService.getToolDefinitions())
+            ChatMessageResponse response = contextService.request(context, messages, tools)
                     .orElse(null);
 
             if (response == null) {
@@ -93,7 +96,7 @@ public class Agent {
             }
         }
 
-        return List.copyOf(messages.subList(initialMessages.size(), messages.size()));
+        return List.copyOf(messages);
     }
 
 }

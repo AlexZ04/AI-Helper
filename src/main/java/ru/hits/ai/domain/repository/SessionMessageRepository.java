@@ -8,5 +8,5 @@ import java.util.UUID;
 
 public interface SessionMessageRepository extends JpaRepository<SessionMessage, UUID> {
 
-    List<SessionMessage> findAllBySessionIdOrderBySequenceNumberAsc(UUID sessionId);
+    List<SessionMessage> findAllBySessionIdAndSequenceNumberGreaterThanOrderBySequenceNumberAsc(UUID sessionId, long sequenceNumber);
 }

@@ -11,7 +11,6 @@ import ru.hits.ai.application.event.FirstSessionMessageSaved;
 import ru.hits.ai.application.models.litellm.ChatMessageRequest;
 import ru.hits.ai.application.models.litellm.ChatMessageResponse;
 import ru.hits.ai.application.utils.AgentMessageUtils;
-import ru.hits.ai.infrastructure.litellm.LiteLlmClient;
 
 import java.util.List;
 
@@ -21,8 +20,11 @@ public class SessionTitleService {
 
     private static final int MAX_TITLE_LENGTH = 255;
 
-    private final LiteLlmClient liteLlmClient;
     private final SessionService sessionService;
+    private final ContextService contextService;
+
+    @Value("${ai-helper.litellm.model}")
+    private String titleModel;
 
     @Value("${ai-helper.agent.session-title-prompt}")
     private String titlePrompt;
@@ -35,7 +37,7 @@ public class SessionTitleService {
                 AgentMessageUtils.createMessage(MessageRole.USER.toApiValue(), event.getMessage())
         );
 
-        liteLlmClient.request(messages, List.of())
+        contextService.requestWithinBudget(titleModel, messages)
                 .map(ChatMessageResponse::getContent)
                 .flatMap(content -> content.lines()
                         .map(line -> line.replaceAll("\\p{Cntrl}", " ").strip())

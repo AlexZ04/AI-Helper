@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="
+          http://www.liquibase.org/xml/ns/dbchangelog
+          https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.9.xsd">
+
+    <changeSet id="004-context-compactions" author="a.zinovjev">
+        <createTable tableName="context_compactions">
+            <column name="id" type="uuid">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="session_id" type="uuid">
+                <constraints nullable="false" foreignKeyName="fk_context_compactions_session" references="sessions(id)"/>
+            </column>
+            <column name="last_message_id" type="uuid">
+                <constraints nullable="false" foreignKeyName="fk_context_compactions_message" references="messages(id)"/>
+            </column>
+            <column name="last_sequence_number" type="bigint">
+                <constraints nullable="false"/>
+            </column>
+            <column name="summary" type="text">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="timestamptz">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <addUniqueConstraint tableName="context_compactions" columnNames="session_id, last_sequence_number"
+                             constraintName="uq_context_compactions_session_sequence"/>
+
+        <rollback>
+            <dropTable tableName="context_compactions"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

@@ -1,7 +1,6 @@
 package ru.hits.ai.infrastructure.litellm;
 
 import jakarta.annotation.PostConstruct;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
@@ -9,39 +8,30 @@ import org.springframework.http.converter.HttpMessageConversionException;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
-import org.springframework.web.client.RestClientResponseException;
-import ru.hits.ai.application.models.litellm.ChatCompletionChoice;
-import ru.hits.ai.application.models.litellm.ChatCompletionRequestBody;
-import ru.hits.ai.application.models.litellm.ChatCompletionResponse;
-import ru.hits.ai.application.models.litellm.ChatMessageRequest;
-import ru.hits.ai.application.models.litellm.ChatMessageResponse;
-import ru.hits.ai.application.models.litellm.ChatToolDefinition;
+import ru.hits.ai.application.models.litellm.*;
 
 import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 
-@Slf4j
 @Component
 public class LiteLlmClient {
+
+    @Value("${ai-helper.litellm.master-key}")
+    private String masterKey;
 
     @Value("${ai-helper.litellm.base-url}")
     private String baseUrl;
 
     @Value("${ai-helper.litellm.request-path}")
-    private String requestPath;
+    private String llmRequestPath;
 
-    @Value("${ai-helper.litellm.master-key}")
-    private String masterKey;
-
-    @Value("${ai-helper.litellm.model}")
-    private String model;
-
-    @Value("${ai-helper.litellm.max-output-tokens}")
-    private int maxOutputTokens;
+    @Value("${ai-helper.litellm.token-counter-path}")
+    private String tokenCounterPath;
 
     private RestClient restClient;
+    private RestClient tokenCounterClient;
 
     @PostConstruct
     void initialize() {
@@ -51,35 +41,49 @@ public class LiteLlmClient {
         JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
         requestFactory.setReadTimeout(Duration.ofSeconds(90));
 
-        restClient = RestClient.builder()
+        RestClient.Builder builder = RestClient.builder()
                 .baseUrl(baseUrl)
-                .requestFactory(requestFactory)
-                .defaultHeaders(headers -> headers.setBearerAuth(masterKey))
+                .defaultHeaders(headers -> headers.setBearerAuth(masterKey));
+
+        restClient = builder.requestFactory(requestFactory).build();
+
+        JdkClientHttpRequestFactory tokenCounterFactory = new JdkClientHttpRequestFactory(httpClient);
+        tokenCounterFactory.setReadTimeout(Duration.ofSeconds(2));
+        tokenCounterClient = builder.requestFactory(tokenCounterFactory)
                 .build();
     }
 
-    public Optional<ChatMessageResponse> request(List<ChatMessageRequest> messages, List<ChatToolDefinition> tools) {
-        return request(model, messages, tools);
-    }
-
-    public Optional<ChatMessageResponse> request(String modelAlias, List<ChatMessageRequest> messages, List<ChatToolDefinition> tools) {
-        ChatCompletionRequestBody request = new ChatCompletionRequestBody(modelAlias, messages, maxOutputTokens, tools);
+    public Optional<ChatMessageResponse> request(String modelAlias, List<ChatMessageRequest> messages,
+                                                 List<ChatToolDefinition> tools, int outputTokens, int estimatedInputTokens) {
+        ChatCompletionRequestBody request = new ChatCompletionRequestBody(modelAlias, messages, outputTokens, tools);
 
         try {
             return processResponse(retrieveResponse(request));
-
         } catch (RestClientException | HttpMessageConversionException failure) {
-            String reason = failure instanceof RestClientResponseException responseError
-                    ? "HTTP " + responseError.getStatusCode().value()
-                    : failure.getClass().getSimpleName();
-            log.warn("Не удалось получить ответ от LiteLLM: {}", reason);
+            return Optional.empty();
+        }
+    }
+
+    public Optional<Integer> countInputTokens(String modelAlias, List<ChatMessageRequest> messages, List<ChatToolDefinition> tools) {
+        try {
+            TokenCountResponse response = tokenCounterClient.post()
+                    .uri(tokenCounterPath)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(new TokenCountRequest(modelAlias, messages, tools))
+                    .retrieve()
+                    .body(TokenCountResponse.class);
+
+            return Optional.ofNullable(response)
+                    .map(TokenCountResponse::getTotalTokens)
+                    .filter(tokens -> tokens > 0);
+        } catch (RestClientException | HttpMessageConversionException failure) {
             return Optional.empty();
         }
     }
 
     private ChatCompletionResponse retrieveResponse(ChatCompletionRequestBody request) {
         return restClient.post()
-                .uri(requestPath)
+                .uri(llmRequestPath)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(request)
                 .retrieve()

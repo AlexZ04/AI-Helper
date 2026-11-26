@@ -2,76 +2,169 @@ package ru.hits.ai.application.service.session;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
-import ru.hits.ai.application.enums.AiModel;
 import ru.hits.ai.application.enums.MessageRole;
+import ru.hits.ai.application.event.SessionContextCheckRequested;
 import ru.hits.ai.application.models.litellm.ChatMessageRequest;
-import ru.hits.ai.application.models.litellm.ChatToolCall;
+import ru.hits.ai.application.models.litellm.ChatMessageResponse;
+import ru.hits.ai.application.models.litellm.ChatToolDefinition;
+import ru.hits.ai.application.models.session.FittedContext;
 import ru.hits.ai.application.models.session.SessionContext;
 import ru.hits.ai.application.models.session.SessionHistory;
 import ru.hits.ai.application.utils.AgentMessageUtils;
+import ru.hits.ai.application.utils.ContextUtils;
+import ru.hits.ai.domain.entity.session.ContextCompaction;
 import ru.hits.ai.domain.entity.session.SessionMessage;
-import tools.jackson.core.type.TypeReference;
+import ru.hits.ai.domain.repository.ContextCompactionRepository;
+import ru.hits.ai.infrastructure.litellm.LiteLlmClient;
 import tools.jackson.databind.ObjectMapper;
 
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class ContextService {
 
-    private static final TypeReference<List<ChatToolCall>> TOOL_CALLS_TYPE = new TypeReference<>() {};
+    private static final String CONTEXT_LIMIT_MESSAGE =
+            "Запрос слишком большой для выбранной модели. Сократите сообщение или начните новый диалог.";
 
     private final SessionHistoryService sessionHistoryService;
+    private final ContextCompactionRepository compactionRepository;
+    private final ContextCompactor compactor;
+    private final ContextSettings settings;
+    private final ContextTokenEstimator estimator;
+    private final LiteLlmClient liteLlmClient;
+    private final ApplicationEventPublisher eventPublisher;
     private final ObjectMapper objectMapper;
 
     @Value("${ai-helper.agent.system-prompt}")
     private String systemPrompt;
 
+    @Value("${ai-helper.litellm.max-output-tokens}")
+    private int maxOutputTokens;
+
     public SessionContext createContext(UUID sessionId, String message) {
-        SessionHistory sessionHistory = sessionHistoryService.loadHistoryForUpdate(sessionId);
-        List<SessionMessage> history = sessionHistory.getMessages();
-        String modelAlias = sessionHistory.getModelAlias();
-        int nativeHistoryStart = history.size();
-        while (nativeHistoryStart > 0 && modelAlias.equals(getStoredModel(history.get(nativeHistoryStart - 1)))) {
-            nativeHistoryStart--;
-        }
-
-        List<ChatMessageRequest> messages = new ArrayList<>();
-        messages.add(AgentMessageUtils.createMessage(MessageRole.SYSTEM.toApiValue(), systemPrompt));
-        if (nativeHistoryStart > 0) {
-            List<ChatMessageRequest> transcript = history.subList(0, nativeHistoryStart).stream()
-                    .filter(storedMessage -> StringUtils.hasText(storedMessage.getContent()))
-                    .map(storedMessage -> AgentMessageUtils.createMessage(storedMessage.getRole().toApiValue(), storedMessage.getContent()))
-                    .toList();
-            messages.add(AgentMessageUtils.createMessage(MessageRole.USER.toApiValue(),
-                    "История диалога до смены модели (переписка в JSON):\n" + objectMapper.writeValueAsString(transcript)));
-        }
-        history.subList(nativeHistoryStart, history.size()).stream().map(this::toChatMessage).forEach(messages::add);
-
-        ChatMessageRequest userMessage = AgentMessageUtils.createMessage(MessageRole.USER.toApiValue(), message);
-        messages.add(userMessage);
-        return new SessionContext(modelAlias, List.copyOf(messages), history.size(), userMessage);
+        SessionHistory history = sessionHistoryService.loadHistoryForUpdate(sessionId);
+        return new SessionContext(sessionId, history, AgentMessageUtils.createMessage(MessageRole.USER.toApiValue(), message));
     }
 
-    private String getStoredModel(SessionMessage message) {
-        return message.getModelAlias() == null ? AiModel.DEEPSEEK_FLASH.getAlias() : message.getModelAlias();
+    public Optional<ChatMessageResponse> request(SessionContext context, List<ChatMessageRequest> generated,
+                                                 List<ChatToolDefinition> tools) {
+        List<ChatMessageRequest> currentTurn = ContextUtils.buildCurrentTurn(context.getUserMessage(), generated);
+        SessionHistory history = context.getHistory();
+
+        ContextCompaction checkpoint = resolveLatestCompaction(context);
+        String model = history.getModelAlias();
+        FittedContext prepared = fitContext(context.getSessionId(), history, checkpoint, currentTurn, tools, true);
+        List<ChatMessageRequest> messages = prepared.getMessages();
+        int tokens = prepared.getInputTokens();
+
+        if (tokens > inputBudget(model)) {
+            List<ChatMessageRequest> shortened = ContextUtils.omitLargeToolResults(messages);
+            if (!shortened.equals(messages)) {
+                messages = shortened;
+                tokens = estimator.estimateContextTokens(model, messages, tools);
+            }
+            if (tokens > inputBudget(model)) {
+                ChatMessageResponse response = new ChatMessageResponse();
+                response.setContent(CONTEXT_LIMIT_MESSAGE);
+                return Optional.of(response);
+            }
+        }
+        return liteLlmClient.request(model, messages, tools, maxOutputTokens, tokens);
     }
 
-    private ChatMessageRequest toChatMessage(SessionMessage storedMessage) {
-        ChatMessageRequest message = AgentMessageUtils.createMessage(storedMessage.getRole().toApiValue(), storedMessage.getContent());
-        if (storedMessage.getToolCalls() != null) {
-            message.setToolCalls(objectMapper.readValue(storedMessage.getToolCalls(), TOOL_CALLS_TYPE));
-        }
+    public void checkAfterTurn(SessionContext context, List<ChatMessageRequest> generated, List<ChatToolDefinition> tools) {
+        SessionHistory history = context.getHistory();
+        ContextCompaction checkpoint = resolveLatestCompaction(context);
 
-        message.setToolCallId(storedMessage.getToolCallId());
-        message.setReasoningContent(storedMessage.getReasoningContent());
-        if (storedMessage.getReasoningDetails() != null) {
-            message.setReasoningDetails(objectMapper.readTree(storedMessage.getReasoningDetails()));
+        List<ChatMessageRequest> currentTurn = ContextUtils.buildCurrentTurn(context.getUserMessage(), generated);
+        List<ChatMessageRequest> messages = ContextUtils.buildChatPrompt(objectMapper, systemPrompt, history.getModelAlias(),
+                remaining(history, checkpoint), checkpoint, currentTurn);
+        if (estimator.reserveEstimateBySize(messages, tools) >= compactionThreshold(history.getModelAlias())) {
+            eventPublisher.publishEvent(new SessionContextCheckRequested(context.getSessionId()));
         }
-        return message;
+    }
+
+    public void compactAfterTurn(UUID sessionId, List<ChatToolDefinition> tools) {
+        SessionHistory history = sessionHistoryService.loadHistoryForUpdate(sessionId);
+        fitContext(sessionId, history, history.getCompaction(), List.of(), tools, false);
+    }
+
+    private FittedContext fitContext(UUID sessionId, SessionHistory sessionHistory,
+                                      ContextCompaction checkpoint, List<ChatMessageRequest> currentTurn,
+                                      List<ChatToolDefinition> tools, boolean requiredForRequest) {
+        String model = sessionHistory.getModelAlias();
+        List<SessionMessage> history = remaining(sessionHistory, checkpoint);
+        List<ChatMessageRequest> messages = ContextUtils.buildChatPrompt(objectMapper, systemPrompt, model, history,
+                checkpoint, currentTurn);
+        int tokens = estimator.estimateContextTokens(model, messages, tools);
+
+        for (int attempt = 0; attempt < settings.getMaxCompactionsPerRequest() && tokens >= compactionThreshold(model); attempt++) {
+            int preferredEnd = Math.max(0, history.size() - settings.getRecentMessagesCount());
+            int end = ContextUtils.findTurnBoundaryAtOrBefore(history, preferredEnd);
+
+            if (end == 0 && requiredForRequest && tokens > inputBudget(model)) {
+                end = history.size();
+            }
+
+            if (end == 0) {
+                break;
+            }
+
+            Optional<ContextCompaction> candidate = compactor.summarizeContext(sessionId, checkpoint, history, end);
+            if (candidate.isEmpty()) {
+                break;
+            }
+
+            ContextCompaction summary = candidate.get();
+            List<SessionMessage> tail = remaining(sessionHistory, summary);
+            List<ChatMessageRequest> compacted = ContextUtils.buildChatPrompt(objectMapper, systemPrompt, model, tail,
+                    summary, currentTurn);
+            int compactedTokens = estimator.estimateContextTokens(model, compacted, tools);
+            if (compactedTokens >= tokens) {
+                break;
+            }
+
+            checkpoint = compactionRepository.save(summary);
+            history = tail;
+            messages = compacted;
+            tokens = compactedTokens;
+        }
+        return new FittedContext(messages, tokens);
+    }
+
+    private ContextCompaction resolveLatestCompaction(SessionContext context) {
+        return sessionHistoryService.findLatestCompaction(context.getSessionId())
+                .orElse(context.getHistory().getCompaction());
+    }
+
+    private List<SessionMessage> remaining(SessionHistory history, ContextCompaction checkpoint) {
+        if (checkpoint == null || checkpoint == history.getCompaction()) {
+            return history.getMessages();
+        }
+        return history.getMessages().stream()
+                .filter(message -> message.getSequenceNumber() > checkpoint.getLastSequenceNumber())
+                .toList();
+    }
+
+    public Optional<ChatMessageResponse> requestWithinBudget(String model, List<ChatMessageRequest> messages) {
+        int tokens = estimator.estimateContextTokens(model, messages, List.of());
+        if (tokens > inputBudget(model)) {
+            return Optional.empty();
+        }
+        return liteLlmClient.request(model, messages, List.of(), maxOutputTokens, tokens);
+    }
+
+    private int inputBudget(String model) {
+        int reservedTokens = Math.max(maxOutputTokens, settings.getReservedOutputTokens());
+        return settings.inputBudget(model, reservedTokens);
+    }
+
+    private double compactionThreshold(String model) {
+        return inputBudget(model) * settings.getCompactionThreshold();
     }
 }
