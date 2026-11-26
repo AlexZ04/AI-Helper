@@ -1,6 +1,7 @@
 package ru.hits.ai.infrastructure.litellm;
 
 import jakarta.annotation.PostConstruct;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
@@ -8,6 +9,7 @@ import org.springframework.http.converter.HttpMessageConversionException;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 import ru.hits.ai.application.models.litellm.*;
 
 import java.net.http.HttpClient;
@@ -15,8 +17,11 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 
+@Slf4j
 @Component
 public class LiteLlmClient {
+
+    private static final String NO_TOOL_CALLS = "none";
 
     @Value("${ai-helper.litellm.master-key}")
     private String masterKey;
@@ -29,6 +34,9 @@ public class LiteLlmClient {
 
     @Value("${ai-helper.litellm.token-counter-path}")
     private String tokenCounterPath;
+
+    @Value("${ai-helper.litellm.embeddings-path}")
+    private String embeddingsPath;
 
     private RestClient restClient;
     private RestClient tokenCounterClient;
@@ -55,11 +63,22 @@ public class LiteLlmClient {
 
     public Optional<ChatMessageResponse> request(String modelAlias, List<ChatMessageRequest> messages,
                                                  List<ChatToolDefinition> tools, int outputTokens, int estimatedInputTokens) {
-        ChatCompletionRequestBody request = new ChatCompletionRequestBody(modelAlias, messages, outputTokens, tools);
+        return request(modelAlias, messages, tools, outputTokens, estimatedInputTokens, true);
+    }
+
+    public Optional<ChatMessageResponse> request(String modelAlias, List<ChatMessageRequest> messages,
+                                                 List<ChatToolDefinition> tools, int outputTokens, int estimatedInputTokens,
+                                                 boolean toolCallsAllowed) {
+        String toolChoice = toolCallsAllowed || tools.isEmpty() ? null : NO_TOOL_CALLS;
+        ChatCompletionRequestBody request = new ChatCompletionRequestBody(modelAlias, messages, outputTokens, tools, toolChoice);
 
         try {
             return processResponse(retrieveResponse(request));
         } catch (RestClientException | HttpMessageConversionException failure) {
+            String reason = failure instanceof RestClientResponseException responseError
+                    ? "HTTP " + responseError.getStatusCode().value()
+                    : failure.getClass().getSimpleName();
+            log.warn("LiteLLM не вернул ответ для модели {}: {}", modelAlias, reason);
             return Optional.empty();
         }
     }
@@ -76,6 +95,25 @@ public class LiteLlmClient {
             return Optional.ofNullable(response)
                     .map(TokenCountResponse::getTotalTokens)
                     .filter(tokens -> tokens > 0);
+        } catch (RestClientException | HttpMessageConversionException failure) {
+            return Optional.empty();
+        }
+    }
+
+    public Optional<float[]> embedInput(String model, String input) {
+        try {
+            EmbeddingResponse response = restClient.post()
+                    .uri(embeddingsPath)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(new EmbeddingRequest(model, input))
+                    .retrieve()
+                    .body(EmbeddingResponse.class);
+
+            return Optional.ofNullable(response)
+                    .map(EmbeddingResponse::getData)
+                    .filter(data -> data.size() == 1)
+                    .map(List::getFirst)
+                    .map(EmbeddingData::getEmbedding);
         } catch (RestClientException | HttpMessageConversionException failure) {
             return Optional.empty();
         }

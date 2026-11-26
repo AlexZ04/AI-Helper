@@ -1,6 +1,7 @@
 package ru.hits.ai.agent.tool;
 
 import org.springframework.stereotype.Component;
+import ru.hits.ai.application.models.tool.ToolExecutionContext;
 import tools.jackson.databind.JsonNode;
 
 import java.time.ZonedDateTime;
@@ -27,7 +28,7 @@ public class GetCurrentTimeTool implements Tool {
     }
 
     @Override
-    public String execute(JsonNode arguments) {
+    public String execute(JsonNode arguments, ToolExecutionContext context) {
         if (!arguments.isEmpty()) {
             return "Инструмент не принимает аргументы.";
         }

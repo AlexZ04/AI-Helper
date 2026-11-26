@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import ru.hits.ai.agent.Agent;
 import ru.hits.ai.application.enums.AgentCommands;
 import ru.hits.ai.application.enums.SessionPlatform;
+import ru.hits.ai.application.models.agent.AgentResponse;
 import ru.hits.ai.application.models.command.AgentCommandResult;
 import ru.hits.ai.application.models.command.AgentCommandSelection;
 import ru.hits.ai.application.service.command.AgentCommandService;
@@ -148,7 +149,9 @@ public class TelegramAdapter {
         }
 
         UUID sessionId = sessionService.getOrCreateActiveSession(SessionPlatform.TELEGRAM, Long.toString(userId));
-        agent.respond(sessionId, text).ifPresentOrElse(
+        AgentResponse response = agent.respondWithNotifications(sessionId, text);
+        response.getNotifications().forEach(notice -> client.sendMessage(chatId, notice));
+        response.getText().ifPresentOrElse(
                 reply -> client.sendMarkdownMessage(chatId, reply),
                 () -> client.sendMessage(chatId, AGENT_UNAVAILABLE)
         );

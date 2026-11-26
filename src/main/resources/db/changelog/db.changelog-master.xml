@@ -10,5 +10,6 @@
     <include file="db/changelog/002-sessions.xml"/>
     <include file="db/changelog/003-session-model.xml"/>
     <include file="db/changelog/004-context-compactions.xml"/>
+    <include file="db/changelog/005-long-term-memory.xml"/>
 
 </databaseChangeLog>

@@ -104,5 +104,10 @@ model_list:
       model: openrouter/deepseek/deepseek-v4.1-flash-1017
       api_key: os.environ/LLM_PROVIDER_API_KEY
 
+  - model_name: memory-embedding
+    litellm_params:
+      model: openrouter/baai/bge-m3
+      api_key: os.environ/LLM_PROVIDER_API_KEY
+
 general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY

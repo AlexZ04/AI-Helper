@@ -10,6 +10,7 @@ import ru.hits.ai.application.models.litellm.ChatToolCall;
 import ru.hits.ai.application.models.litellm.ChatToolDefinition;
 import ru.hits.ai.application.models.litellm.ChatToolFunctionCall;
 import ru.hits.ai.application.models.litellm.ChatToolFunctionDefinition;
+import ru.hits.ai.application.models.tool.ToolExecutionContext;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -42,7 +43,7 @@ public class ToolExecutorService {
                 .toList();
     }
 
-    public String executeTool(ChatToolCall toolCall) {
+    public String executeTool(ChatToolCall toolCall, ToolExecutionContext context) {
         ChatToolFunctionCall function = toolCall.getFunction();
         if (!FUNCTION_TYPE.equals(toolCall.getType()) || function == null || !StringUtils.hasText(function.getName())) {
             return "Некорректный вызов инструмента.";
@@ -64,6 +65,6 @@ public class ToolExecutorService {
             return "Аргументы инструмента должны быть объектом JSON.";
         }
 
-        return tool.execute(arguments);
+        return tool.execute(arguments, context);
     }
 }

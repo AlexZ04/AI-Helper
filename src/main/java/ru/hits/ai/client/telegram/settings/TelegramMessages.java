@@ -10,6 +10,7 @@ public class TelegramMessages {
     public final String TOO_MANY_ATTEMPTS = "Слишком много попыток. Попробуйте позже.";
     public final String AGENT_TEXT_REQUIRED = "Отправь текстовое сообщение.";
     public final String AGENT_UNAVAILABLE = "Не удалось получить ответ агента. Попробуй ещё раз позже.";
+    public final String MEMORY_UPDATED_NOTICE = "Память обновлена";
 
     public final String NEW_SESSION_BUTTON = "Новая сессия";
     public final String LIST_SESSIONS_BUTTON = "Список сессий";

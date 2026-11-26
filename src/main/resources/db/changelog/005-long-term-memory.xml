@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="
+          http://www.liquibase.org/xml/ns/dbchangelog
+          https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.9.xsd">
+
+    <changeSet id="005-long-term-memory" author="a.zinovjev">
+        <sql>CREATE EXTENSION IF NOT EXISTS vector</sql>
+
+        <createTable tableName="memories">
+            <column name="id" type="uuid">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="content" type="text">
+                <constraints nullable="false"/>
+            </column>
+            <column name="embedding" type="vector(1024)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="embedding_model" type="varchar(128)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="source_session_id" type="uuid"/>
+            <column name="created_at" type="timestamptz">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="timestamptz">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <addForeignKeyConstraint baseTableName="memories" baseColumnNames="source_session_id"
+                                 referencedTableName="sessions" referencedColumnNames="id"
+                                 constraintName="fk_memories_source_session" onDelete="SET NULL"/>
+
+        <createIndex tableName="memories" indexName="idx_memories_updated">
+            <column name="updated_at" descending="true"/>
+            <column name="id"/>
+        </createIndex>
+
+        <sql>CREATE INDEX idx_memories_embedding_cosine ON memories USING hnsw (embedding vector_cosine_ops)</sql>
+
+        <rollback>
+            <dropTable tableName="memories"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

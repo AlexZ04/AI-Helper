@@ -52,7 +52,7 @@ public class ContextService {
     }
 
     public Optional<ChatMessageResponse> request(SessionContext context, List<ChatMessageRequest> generated,
-                                                 List<ChatToolDefinition> tools) {
+                                                 List<ChatToolDefinition> tools, boolean toolCallsAllowed) {
         List<ChatMessageRequest> currentTurn = ContextUtils.buildCurrentTurn(context.getUserMessage(), generated);
         SessionHistory history = context.getHistory();
 
@@ -74,7 +74,7 @@ public class ContextService {
                 return Optional.of(response);
             }
         }
-        return liteLlmClient.request(model, messages, tools, maxOutputTokens, tokens);
+        return liteLlmClient.request(model, messages, tools, maxOutputTokens, tokens, toolCallsAllowed);
     }
 
     public void checkAfterTurn(SessionContext context, List<ChatMessageRequest> generated, List<ChatToolDefinition> tools) {

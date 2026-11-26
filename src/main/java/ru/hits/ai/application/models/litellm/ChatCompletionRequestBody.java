@@ -22,4 +22,8 @@ public class ChatCompletionRequestBody {
 
     @JsonInclude(JsonInclude.Include.NON_EMPTY)
     private List<ChatToolDefinition> tools;
+
+    @JsonProperty("tool_choice")
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String toolChoice;
 }

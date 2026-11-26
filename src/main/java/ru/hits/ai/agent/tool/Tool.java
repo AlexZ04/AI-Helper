@@ -1,5 +1,6 @@
 package ru.hits.ai.agent.tool;
 
+import ru.hits.ai.application.models.tool.ToolExecutionContext;
 import tools.jackson.databind.JsonNode;
 
 import java.util.Map;
@@ -12,5 +13,5 @@ public interface Tool {
 
     Map<String, Object> getParameters();
 
-    String execute(JsonNode arguments);
+    String execute(JsonNode arguments, ToolExecutionContext context);
 }

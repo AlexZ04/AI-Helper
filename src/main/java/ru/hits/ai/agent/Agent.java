@@ -8,15 +8,18 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import ru.hits.ai.application.enums.MessageRole;
 import ru.hits.ai.application.event.FirstSessionMessageSaved;
+import ru.hits.ai.application.models.agent.AgentResponse;
 import ru.hits.ai.application.models.litellm.ChatMessageRequest;
 import ru.hits.ai.application.models.litellm.ChatMessageResponse;
 import ru.hits.ai.application.models.litellm.ChatToolCall;
 import ru.hits.ai.application.models.litellm.ChatToolDefinition;
 import ru.hits.ai.application.models.session.SessionContext;
+import ru.hits.ai.application.models.tool.ToolExecutionContext;
 import ru.hits.ai.application.service.session.ContextService;
 import ru.hits.ai.application.service.session.SessionHistoryService;
 import ru.hits.ai.application.service.tool.ToolExecutorService;
 import ru.hits.ai.application.utils.AgentMessageUtils;
+import ru.hits.ai.client.telegram.settings.TelegramMessages;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,14 +39,15 @@ public class Agent {
     private int maxToolRounds;
 
     @Transactional
-    public Optional<String> respond(UUID sessionId, String message) {
+    public AgentResponse respondWithNotifications(UUID sessionId, String message) {
         if (!StringUtils.hasText(message)) {
-            return Optional.empty();
+            return new AgentResponse(Optional.empty(), List.of());
         }
 
         SessionContext context = contextService.createContext(sessionId, message);
         List<ChatToolDefinition> tools = toolExecutorService.getToolDefinitions();
-        List<ChatMessageRequest> generatedMessages = processRequest(context, tools);
+        ToolExecutionContext toolContext = new ToolExecutionContext(sessionId);
+        List<ChatMessageRequest> generatedMessages = processRequest(context, tools, toolContext);
 
         List<ChatMessageRequest> newMessages = new ArrayList<>();
         newMessages.add(context.getUserMessage());
@@ -57,18 +61,22 @@ public class Agent {
             eventPublisher.publishEvent(new FirstSessionMessageSaved(sessionId, message));
         }
 
-        return Optional.of(newMessages.getLast())
+        Optional<String> answer = Optional.of(newMessages.getLast())
                 .filter(reply -> MessageRole.ASSISTANT.toApiValue()
                         .equals(reply.getRole()))
                 .map(ChatMessageRequest::getContent)
                 .filter(StringUtils::hasText);
+        List<String> notifications = toolContext.isMemoryChanged() ? List.of(TelegramMessages.MEMORY_UPDATED_NOTICE) : List.of();
+        return new AgentResponse(answer, notifications);
     }
 
-    private List<ChatMessageRequest> processRequest(SessionContext context, List<ChatToolDefinition> tools) {
+    private List<ChatMessageRequest> processRequest(SessionContext context, List<ChatToolDefinition> tools,
+                                                    ToolExecutionContext toolContext) {
         List<ChatMessageRequest> messages = new ArrayList<>();
 
         for (int round = 0; round <= maxToolRounds; round++) {
-            ChatMessageResponse response = contextService.request(context, messages, tools)
+            boolean toolCallsAllowed = round < maxToolRounds;
+            ChatMessageResponse response = contextService.request(context, messages, tools, toolCallsAllowed)
                     .orElse(null);
 
             if (response == null) {
@@ -83,14 +91,16 @@ public class Agent {
                 break;
             }
 
-            if (round == maxToolRounds || toolCalls.stream()
-                    .anyMatch(call -> call == null || !StringUtils.hasText(call.getId()))) {
+            if (!toolCallsAllowed || toolCalls.stream().anyMatch(call -> call == null || !StringUtils.hasText(call.getId()))) {
+                if (StringUtils.hasText(response.getContent())) {
+                    messages.add(AgentMessageUtils.createMessage(MessageRole.ASSISTANT.toApiValue(), response.getContent()));
+                }
                 break;
             }
 
             messages.add(AgentMessageUtils.createAssistantMessage(response));
             for (ChatToolCall toolCall : toolCalls) {
-                ChatMessageRequest toolResult = AgentMessageUtils.createMessage(MessageRole.TOOL.toApiValue(), toolExecutorService.executeTool(toolCall));
+                ChatMessageRequest toolResult = AgentMessageUtils.createMessage(MessageRole.TOOL.toApiValue(), toolExecutorService.executeTool(toolCall, toolContext));
                 toolResult.setToolCallId(toolCall.getId());
                 messages.add(toolResult);
             }
