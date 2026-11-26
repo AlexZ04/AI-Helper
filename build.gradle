@@ -18,6 +18,7 @@ repositories {
 }
 
 dependencies {
+	implementation 'org.jsoup:jsoup:1.23.2'
 	implementation 'com.github.pengrad:java-telegram-bot-api:10.3.0'
 	compileOnly 'org.projectlombok:lombok'
 	annotationProcessor 'org.projectlombok:lombok'

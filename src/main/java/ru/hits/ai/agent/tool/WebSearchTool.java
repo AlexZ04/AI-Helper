@@ -1,0 +1,112 @@
+package ru.hits.ai.agent.tool;
+
+import lombok.extern.slf4j.Slf4j;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
+import org.jsoup.select.Elements;
+import org.springframework.stereotype.Component;
+import tools.jackson.databind.JsonNode;
+
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.Map;
+
+@Slf4j
+@Component
+public class WebSearchTool implements Tool {
+
+    private static final String SEARCH_URL = "https://html.duckduckgo.com/html/";
+    private static final String USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
+
+    @Override
+    public String getName() {
+        return "web_search";
+    }
+
+    @Override
+    public String getDescription() {
+        return "Search the internet for a given query. Use this to find current information, news, or facts not present in your training data.";
+    }
+
+    @Override
+    public Map<String, Object> getParameters() {
+        return Map.of(
+                "type", "object",
+                "properties", Map.of(
+                        "query", Map.of(
+                                "type", "string",
+                                "description", "The search query string."
+                        )
+                ),
+                "required", java.util.List.of("query"),
+                "additionalProperties", false
+        );
+    }
+
+    @Override
+    public String execute(JsonNode arguments) {
+        log.info("WebSearchTool вызван с аргументами: {}", arguments);
+
+        if (arguments == null || !arguments.has("query")) {
+            return "Ошибка: Не указан поисковый запрос (query).";
+        }
+
+        String query = arguments.get("query").asText();
+        if (query == null || query.trim().isEmpty()) {
+            return "Ошибка: Поисковый запрос не может быть пустым.";
+        }
+
+        try {
+            String encodedQuery = URLEncoder.encode(query, StandardCharsets.UTF_8);
+            String url = SEARCH_URL + "?q=" + encodedQuery;
+
+            // Выполняем запрос с User-Agent, чтобы имитировать браузер
+            Document doc = Jsoup.connect(url)
+                    .userAgent(USER_AGENT)
+                    .timeout(10000) // Таймаут 10 секунд
+                    .get();
+
+            // Парсим результаты. Селекторы зависят от текущей верстки DuckDuckGo HTML.
+            // Если перестанет работать, нужно будет обновить CSS-селекторы.
+            Elements results = doc.select(".result");
+            if (results.isEmpty()) {
+                return "Поиск не дал результатов (возможно, изменилась верстка страницы или запрос заблокирован).";
+            }
+
+            StringBuilder sb = new StringBuilder();
+            sb.append("Результаты поиска по запросу: \"").append(query).append("\"\n\n");
+            int count = 0;
+            for (Element result : results) {
+                if (count >= 5) break; // Ограничиваем выдачу пятью результатами
+
+                Element titleLink = result.selectFirst(".result__a");
+                Element snippet = result.selectFirst(".result__snippet");
+
+                if (titleLink != null) {
+                    String title = titleLink.text();
+                    String href = titleLink.attr("href");
+
+
+
+                    sb.append(count + 1).append(". ").append(title).append("\n");
+                    sb.append("   URL: ").append(href).append("\n");
+                    if (snippet != null) {
+                        sb.append("   ").append(snippet.text()).append("\n");
+                    }
+                    sb.append("\n");
+                    count++;
+                }
+            }
+
+            if (count == 0) {
+                return "Не удалось извлечь результаты из ответа поисковика.";
+            }
+
+            return sb.toString();
+
+        } catch (Exception e) {
+            return "Ошибка при выполнении веб-поиска: " + e.getMessage();
+        }
+    }
+}
