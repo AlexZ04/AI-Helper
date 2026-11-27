@@ -1,9 +1,11 @@
-package ru.hits.ai.agent.tool;
+package ru.hits.ai.agent.tool.reminder;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import ru.hits.ai.agent.tool.Tool;
 import ru.hits.ai.application.models.tool.ToolExecutionContext;
 import ru.hits.ai.application.service.scheduler.ReminderManagementService;
+import ru.hits.ai.application.utils.ReminderToolSupportUtility;
 import tools.jackson.databind.JsonNode;
 
 import java.util.Map;

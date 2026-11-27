@@ -1,4 +1,4 @@
-package ru.hits.ai.application.processor.command;
+package ru.hits.ai.application.processor;
 
 import ru.hits.ai.application.enums.AgentCommands;
 import ru.hits.ai.application.enums.SessionPlatform;

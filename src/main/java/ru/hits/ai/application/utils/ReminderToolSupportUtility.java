@@ -1,10 +1,9 @@
-package ru.hits.ai.agent.tool;
+package ru.hits.ai.application.utils;
 
 import lombok.experimental.UtilityClass;
 import ru.hits.ai.application.enums.SessionPlatform;
 import ru.hits.ai.application.models.scheduler.ReminderPatch;
 import ru.hits.ai.application.models.tool.ToolExecutionContext;
-import ru.hits.ai.application.utils.TextUtility;
 import ru.hits.ai.domain.entity.scheduler.ScheduledEvent;
 import tools.jackson.databind.JsonNode;
 

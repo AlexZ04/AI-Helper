@@ -1,6 +1,7 @@
-package ru.hits.ai.agent.tool;
+package ru.hits.ai.agent.tool.time;
 
 import org.springframework.stereotype.Component;
+import ru.hits.ai.agent.tool.Tool;
 import ru.hits.ai.application.models.tool.ToolExecutionContext;
 import tools.jackson.databind.JsonNode;
 

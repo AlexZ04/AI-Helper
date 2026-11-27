@@ -1,32 +1,34 @@
-package ru.hits.ai.agent.tool;
+package ru.hits.ai.agent.tool.reminder;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import ru.hits.ai.agent.tool.Tool;
 import ru.hits.ai.application.models.tool.ToolExecutionContext;
 import ru.hits.ai.application.service.scheduler.ReminderManagementService;
+import ru.hits.ai.application.utils.ReminderToolSupportUtility;
 import tools.jackson.databind.JsonNode;
 
 import java.util.Map;
 
 @Component
 @RequiredArgsConstructor
-public class ReminderDisableTool implements Tool {
+public class ReminderCreateTool implements Tool {
 
     private final ReminderManagementService reminderManagementService;
 
     @Override
     public String getName() {
-        return "reminder_disable";
+        return "reminder_create";
     }
 
     @Override
     public String getDescription() {
-        return "Disable an existing reminder owned by the current user. Look up the UUID before calling.";
+        return "Create a one-time or recurring Telegram reminder for the current user. Resolve relative time using get_current_time.";
     }
 
     @Override
     public Map<String, Object> getParameters() {
-        return ReminderToolSupportUtility.buildObjectSchema(Map.of("id", ReminderToolSupportUtility.buildFieldSchema("string", "Existing reminder UUID.")), "id");
+        return ReminderToolSupportUtility.buildObjectSchema(ReminderToolSupportUtility.buildReminderFields());
     }
 
     @Override
@@ -36,8 +38,8 @@ public class ReminderDisableTool implements Tool {
         }
 
         try {
-            return reminderManagementService.disableActiveReminder(context.getPlatformUserId(), ReminderToolSupportUtility.parseReminderId(arguments))
-                    ? "Напоминание отключено." : "Активное напоминание не найдено.";
+            var reminder = reminderManagementService.createReminder(context.getPlatformUserId(), ReminderToolSupportUtility.parseReminderPatch(arguments));
+            return "Напоминание запланировано. " + ReminderToolSupportUtility.formatReminderSummary(reminder);
         } catch (IllegalArgumentException failure) {
             return failure.getMessage();
         }

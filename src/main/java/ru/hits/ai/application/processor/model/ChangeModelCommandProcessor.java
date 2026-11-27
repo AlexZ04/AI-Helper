@@ -1,4 +1,4 @@
-package ru.hits.ai.application.processor.command;
+package ru.hits.ai.application.processor.model;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -8,6 +8,7 @@ import ru.hits.ai.application.enums.ModelFamily;
 import ru.hits.ai.application.enums.SessionPlatform;
 import ru.hits.ai.application.models.command.AgentCommandResult;
 import ru.hits.ai.application.models.command.AgentCommandSelection;
+import ru.hits.ai.application.processor.AgentCommandProcessor;
 import ru.hits.ai.application.service.session.SessionService;
 import ru.hits.ai.client.telegram.settings.TelegramMessages;
 
