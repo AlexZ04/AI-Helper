@@ -20,6 +20,8 @@ import java.util.Map;
 @UtilityClass
 public class ContextUtils {
 
+    private static final String TRUNCATED_CONTENT_NOTICE = " [… часть данных сокращена]";
+
     private static final String TOOL_RESULT_OMITTED = "[Результат инструмента сокращён из-за ограничения контекста.]";
     private final TypeReference<List<ChatToolCall>> TOOL_CALLS_TYPE = new TypeReference<>() {};
 
@@ -124,11 +126,11 @@ public class ContextUtils {
         for (SessionMessage message : history) {
             ObjectNode entry = messages.addObject();
             entry.put("role", message.getRole().toApiValue());
-            entry.put("content", truncateContentWithNotice(message.getContent(), fieldLimit));
+            entry.put("content", TextUtility.limitText(message.getContent(), fieldLimit, TRUNCATED_CONTENT_NOTICE));
             if (message.getToolCalls() != null && message.getToolCalls().length() <= fieldLimit) {
                 entry.set("tool_calls", objectMapper.readTree(message.getToolCalls()));
             } else if (message.getToolCalls() != null) {
-                entry.put("tool_calls_excerpt", truncateContentWithNotice(message.getToolCalls(), fieldLimit));
+                entry.put("tool_calls_excerpt", TextUtility.limitText(message.getToolCalls(), fieldLimit, TRUNCATED_CONTENT_NOTICE));
             }
             if (message.getToolCallId() != null) {
                 entry.put("tool_call_id", message.getToolCallId());
@@ -138,13 +140,5 @@ public class ContextUtils {
         return List.of(
                 AgentMessageUtils.createMessage(MessageRole.SYSTEM.toApiValue(), summaryPrompt),
                 AgentMessageUtils.createMessage(MessageRole.USER.toApiValue(), data.toString()));
-    }
-
-    private String truncateContentWithNotice(String content, int maxContentLength) {
-        if (content == null || content.length() <= maxContentLength) {
-            return content;
-        }
-        int endExclusive = Character.isHighSurrogate(content.charAt(maxContentLength - 1)) ? maxContentLength - 1 : maxContentLength;
-        return content.substring(0, endExclusive) + " [… часть данных сокращена]";
     }
 }

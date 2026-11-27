@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="
+          http://www.liquibase.org/xml/ns/dbchangelog
+          https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.9.xsd">
+
+
+    <changeSet id="007-recurring-reminders" author="a.zinovjev">
+        <addColumn tableName="scheduled_events">
+            <column name="schedule_type" type="varchar(16)" defaultValue="ONCE"><constraints nullable="false"/></column>
+            <column name="content_type" type="varchar(16)" defaultValue="TEXT"><constraints nullable="false"/></column>
+            <column name="cron_expression" type="varchar(128)"/>
+            <column name="timezone" type="varchar(64)" defaultValue="UTC"><constraints nullable="false"/></column>
+            <column name="planned_run_at" type="timestamptz"/>
+            <column name="title" type="varchar(255)"/>
+            <column name="prompt" type="text"/>
+        </addColumn>
+        <sql>
+            UPDATE scheduled_events e
+            SET planned_run_at = COALESCE(
+                (SELECT MAX(x.scheduled_at) FROM scheduled_event_executions x WHERE x.event_id = e.id),
+                e.next_run_at
+            )
+        </sql>
+        <addNotNullConstraint tableName="scheduled_events" columnName="planned_run_at" columnDataType="timestamptz"/>
+        <addColumn tableName="scheduled_event_executions">
+            <column name="delivery_text" type="text"/>
+        </addColumn>
+        <rollback>
+            <dropColumn tableName="scheduled_event_executions" columnName="delivery_text"/>
+            <dropColumn tableName="scheduled_events" columnName="prompt"/>
+            <dropColumn tableName="scheduled_events" columnName="title"/>
+            <dropColumn tableName="scheduled_events" columnName="planned_run_at"/>
+            <dropColumn tableName="scheduled_events" columnName="timezone"/>
+            <dropColumn tableName="scheduled_events" columnName="cron_expression"/>
+            <dropColumn tableName="scheduled_events" columnName="content_type"/>
+            <dropColumn tableName="scheduled_events" columnName="schedule_type"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

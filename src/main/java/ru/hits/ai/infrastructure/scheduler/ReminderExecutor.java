@@ -4,8 +4,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import ru.hits.ai.application.enums.ReminderScheduleType;
 import ru.hits.ai.application.enums.ScheduledExecutionStatus;
 import ru.hits.ai.application.enums.SessionPlatform;
+import ru.hits.ai.application.utils.ReminderScheduleUtils;
 import ru.hits.ai.client.telegram.core.TelegramReminderSender;
 import ru.hits.ai.domain.entity.scheduler.ScheduledEvent;
 import ru.hits.ai.domain.entity.scheduler.ScheduledEventExecution;
@@ -22,6 +24,7 @@ public class ReminderExecutor {
     private final ScheduledEventRepository eventsRepository;
     private final ScheduledEventExecutionRepository executionsRepository;
     private final TelegramReminderSender telegramSender;
+    private final ReminderContentGenerator contentGenerator;
 
     @Value("${ai-helper.scheduler.max-attempts}")
     private int maxAttempts;
@@ -39,41 +42,69 @@ public class ReminderExecutor {
     }
 
     private void deliverEventToUser(ScheduledEvent event) {
-        ScheduledEventExecution execution = executionsRepository.findFirstByEventIdOrderByScheduledAtDesc(event.getId())
+        ScheduledEventExecution eventToExecute = executionsRepository.findByEventIdAndScheduledAt(event.getId(), event.getPlannedRunAt())
                 .orElseGet(() -> new ScheduledEventExecution()
                         .setEvent(event)
                         .setPlatform(event.getPlatform())
                         .setPlatformUserId(event.getPlatformUserId())
-                        .setScheduledAt(event.getNextRunAt()));
+                        .setScheduledAt(event.getPlannedRunAt()));
 
-        int responseCode = sendEvent(event);
+        if (eventToExecute.getStatus() == ScheduledExecutionStatus.SUCCESS) {
+            scheduleNextEvent(event, Instant.now());
+            return;
+        }
+
+        String eventText = eventToExecute.getDeliveryText();
+        if (eventText == null) {
+            eventText = contentGenerator.generateTextToRemind(event).orElse(null);
+            eventToExecute.setDeliveryText(eventText);
+        }
+
+        int responseCode = eventText == null ? 502 : sendEvent(event, eventText);
+
         Instant finishedAt = Instant.now();
-        int attempts = execution.getAttemptCount() + 1;
-        execution.setAttemptCount(attempts).setExecutedAt(finishedAt);
+        int attempts = eventToExecute.getAttemptCount() + 1;
+        eventToExecute.setAttemptCount(attempts).setExecutedAt(finishedAt);
         event.setUpdatedAt(finishedAt);
 
         if (responseCode == 0) {
-            execution.setStatus(ScheduledExecutionStatus.SUCCESS).setErrorMessage(null);
-            event.setActive(false);
+            eventToExecute.setStatus(ScheduledExecutionStatus.SUCCESS).setErrorMessage(null);
+            scheduleNextEvent(event, finishedAt);
         } else {
-            execution.setStatus(ScheduledExecutionStatus.FAILED).setErrorMessage("Ошибка доставки. Код: " + responseCode);
-            if ((responseCode == 429 || responseCode >= 500) && attempts < maxAttempts) {
+            String error = eventText == null ? "Не удалось сформировать текст напоминания." : "Ошибка доставки. Код: " + responseCode;
+            eventToExecute.setStatus(ScheduledExecutionStatus.FAILED).setErrorMessage(error);
+            boolean temporary = responseCode == 429 || responseCode >= 500;
+            if (temporary && attempts < maxAttempts) {
                 event.setNextRunAt(finishedAt.plusSeconds(retryDelaySeconds));
+            } else if (temporary) {
+                scheduleNextEvent(event, finishedAt);
             } else {
                 event.setActive(false);
             }
         }
 
-        executionsRepository.save(execution);
+        executionsRepository.save(eventToExecute);
     }
 
-    private int sendEvent(ScheduledEvent event) {
+    private void scheduleNextEvent(ScheduledEvent event, Instant after) {
+        if (event.getScheduleType() == ReminderScheduleType.ONCE) {
+            event.setActive(false);
+            return;
+        }
+
+        Instant from = after.isBefore(event.getPlannedRunAt()) ? event.getPlannedRunAt() : after;
+        ReminderScheduleUtils.nextOccurrence(event.getCronExpression(), event.getTimezone(), from).ifPresentOrElse(
+                next -> event.setPlannedRunAt(next).setNextRunAt(next),
+                () -> event.setActive(false));
+    }
+
+    private int sendEvent(ScheduledEvent event, String text) {
         if (event.getPlatform() != SessionPlatform.TELEGRAM) {
             return 400;
         }
 
         try {
-            return telegramSender.send(event.getPlatformUserId(), event.getText());
+            return telegramSender.send(event.getPlatformUserId(), text);
         } catch (RuntimeException failure) {
             return 503;
         }

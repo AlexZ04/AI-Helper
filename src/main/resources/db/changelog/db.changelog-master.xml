@@ -12,5 +12,6 @@
     <include file="db/changelog/004-context-compactions.xml"/>
     <include file="db/changelog/005-long-term-memory.xml"/>
     <include file="db/changelog/006-scheduled-notifications.xml"/>
+    <include file="db/changelog/007-recurring-reminders.xml"/>
 
 </databaseChangeLog>

@@ -5,6 +5,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.Accessors;
+import ru.hits.ai.application.enums.ReminderContentType;
+import ru.hits.ai.application.enums.ReminderScheduleType;
 import ru.hits.ai.application.enums.SessionPlatform;
 
 import java.time.Instant;
@@ -34,6 +36,28 @@ public class ScheduledEvent {
 
     @Column(nullable = false)
     private Instant nextRunAt;
+
+    @Column(nullable = false)
+    private Instant plannedRunAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 16)
+    private ReminderScheduleType scheduleType = ReminderScheduleType.ONCE;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 16)
+    private ReminderContentType contentType = ReminderContentType.TEXT;
+
+    @Column(length = 128)
+    private String cronExpression;
+
+    @Column(nullable = false, length = 64)
+    private String timezone = "UTC";
+
+    private String title;
+
+    @Column(columnDefinition = "text")
+    private String prompt;
 
     @Column(name = "is_active", nullable = false)
     private boolean active;

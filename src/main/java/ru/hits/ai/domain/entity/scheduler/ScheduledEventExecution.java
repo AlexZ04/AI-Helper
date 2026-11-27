@@ -48,4 +48,7 @@ public class ScheduledEventExecution {
     private String errorMessage;
 
     private Instant executedAt;
+
+    @Column(columnDefinition = "text")
+    private String deliveryText;
 }
