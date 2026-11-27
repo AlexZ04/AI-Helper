@@ -103,7 +103,7 @@ public class WebSearchTool implements Tool {
             if (count == 0) {
                 return "Не удалось извлечь результаты из ответа поисковика.";
             }
-
+            log.info("WebSearchTool нашел в интеренете: {}", sb.toString());
             return sb.toString();
 
         } catch (Exception e) {
