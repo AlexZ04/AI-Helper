@@ -104,6 +104,11 @@ class TelegramClient {
         }
     }
 
+    public int sendReminder(long chatId, String text) {
+        SendResponse response = bot.execute(new SendMessage(chatId, text));
+        return response.isOk() ? 0 : (response.errorCode() > 0 ? response.errorCode() : 503);
+    }
+
     private void checkSendResponse(SendResponse response) {
         if (response.isOk()) {
             return;

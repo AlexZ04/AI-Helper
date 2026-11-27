@@ -2,6 +2,7 @@ package ru.hits.ai.application.models.tool;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import ru.hits.ai.application.enums.SessionPlatform;
 import ru.hits.ai.application.models.memory.MemoryResult;
 
 import java.util.HashSet;
@@ -13,11 +14,23 @@ public class ToolExecutionContext {
 
     @Getter
     private final UUID sessionId;
+
+    @Getter
+    private final SessionPlatform platform;
+
+    @Getter
+    private final String platformUserId;
+
     private final Set<UUID> verifiedMemoryIds = new HashSet<>();
+
     private final Set<String> reviewedMemoryContents = new HashSet<>();
 
     @Getter
     private boolean memoryChanged;
+
+    public ToolExecutionContext(UUID sessionId) {
+        this(sessionId, null, null);
+    }
 
     public boolean hasVerifiedMemory(UUID id) {
         return verifiedMemoryIds.contains(id);

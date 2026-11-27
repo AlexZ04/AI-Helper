@@ -7,7 +7,6 @@ import org.jsoup.nodes.Element;
 import org.jsoup.select.Elements;
 import org.springframework.stereotype.Component;
 import ru.hits.ai.application.models.tool.ToolExecutionContext;
-import ru.hits.ai.infrastructure.web.PublicWebAddress;
 import tools.jackson.databind.JsonNode;
 
 import java.net.URLEncoder;
@@ -47,12 +46,11 @@ public class WebSearchTool implements Tool {
     }
 
     @Override
-    public String execute(JsonNode arguments) {
+    public String execute(JsonNode arguments, ToolExecutionContext context) {
         log.info("WebSearchTool вызван с аргументами: {}", arguments);
 
         if (arguments == null || !arguments.has("query")) {
             return "Ошибка: Не указан поисковый запрос (query).";
-    public String execute(JsonNode arguments, ToolExecutionContext context) {
         }
 
         String query = arguments.get("query").asText();

@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import ru.hits.ai.application.enums.MessageRole;
+import ru.hits.ai.application.enums.SessionPlatform;
 import ru.hits.ai.application.event.FirstSessionMessageSaved;
 import ru.hits.ai.application.models.agent.AgentResponse;
 import ru.hits.ai.application.models.litellm.ChatMessageRequest;
@@ -39,14 +40,14 @@ public class Agent {
     private int maxToolRounds;
 
     @Transactional
-    public AgentResponse respondWithNotifications(UUID sessionId, String message) {
+    public AgentResponse respondWithNotifications(UUID sessionId, String message, SessionPlatform platform, String platformUserId) {
         if (!StringUtils.hasText(message)) {
             return new AgentResponse(Optional.empty(), List.of());
         }
 
         SessionContext context = contextService.createContext(sessionId, message);
         List<ChatToolDefinition> tools = toolExecutorService.getToolDefinitions();
-        ToolExecutionContext toolContext = new ToolExecutionContext(sessionId);
+        ToolExecutionContext toolContext = new ToolExecutionContext(sessionId, platform, platformUserId);
         List<ChatMessageRequest> generatedMessages = processRequest(context, tools, toolContext);
 
         List<ChatMessageRequest> newMessages = new ArrayList<>();

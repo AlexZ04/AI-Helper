@@ -32,7 +32,7 @@ public class MemoryToolSupportService {
 
     public String readText(JsonNode arguments, String field) {
         JsonNode value = arguments.path(field);
-        return value.isTextual() ? value.asString() : null;
+        return value.isString() ? value.asString() : null;
     }
 
     public Integer readInteger(JsonNode arguments, String field) {

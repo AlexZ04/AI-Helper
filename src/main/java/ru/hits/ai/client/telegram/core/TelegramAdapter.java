@@ -149,7 +149,7 @@ public class TelegramAdapter {
         }
 
         UUID sessionId = sessionService.getOrCreateActiveSession(SessionPlatform.TELEGRAM, Long.toString(userId));
-        AgentResponse response = agent.respondWithNotifications(sessionId, text);
+        AgentResponse response = agent.respondWithNotifications(sessionId, text, SessionPlatform.TELEGRAM, Long.toString(userId));
         response.getNotifications().forEach(notice -> client.sendMessage(chatId, notice));
         response.getText().ifPresentOrElse(
                 reply -> client.sendMarkdownMessage(chatId, reply),

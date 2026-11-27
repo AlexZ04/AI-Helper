@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="
+          http://www.liquibase.org/xml/ns/dbchangelog
+          https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.9.xsd">
+
+    <changeSet id="006-scheduled-notifications" author="a.zinovjev">
+        <createTable tableName="scheduled_events">
+            <column name="id" type="uuid"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="platform" type="varchar(32)"><constraints nullable="false"/></column>
+            <column name="platform_user_id" type="varchar(255)"><constraints nullable="false"/></column>
+            <column name="text" type="text"><constraints nullable="false"/></column>
+            <column name="next_run_at" type="timestamptz"><constraints nullable="false"/></column>
+            <column name="is_active" type="boolean"><constraints nullable="false"/></column>
+            <column name="created_at" type="timestamptz"><constraints nullable="false"/></column>
+            <column name="updated_at" type="timestamptz"><constraints nullable="false"/></column>
+        </createTable>
+
+        <createIndex tableName="scheduled_events" indexName="idx_scheduled_events_due">
+            <column name="is_active"/>
+            <column name="next_run_at"/>
+        </createIndex>
+
+        <createTable tableName="scheduled_event_executions">
+            <column name="id" type="uuid"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="event_id" type="uuid">
+                <constraints nullable="false" foreignKeyName="fk_scheduled_executions_event" references="scheduled_events(id)"/>
+            </column>
+            <column name="platform" type="varchar(32)"><constraints nullable="false"/></column>
+            <column name="platform_user_id" type="varchar(255)"><constraints nullable="false"/></column>
+            <column name="scheduled_at" type="timestamptz"><constraints nullable="false"/></column>
+            <column name="status" type="varchar(16)"><constraints nullable="false"/></column>
+            <column name="attempt_count" type="int"><constraints nullable="false"/></column>
+            <column name="error_message" type="text"/>
+            <column name="executed_at" type="timestamptz"/>
+        </createTable>
+
+        <addUniqueConstraint tableName="scheduled_event_executions" columnNames="event_id, scheduled_at"
+                             constraintName="uq_scheduled_execution_event_time"/>
+
+        <rollback>
+            <dropTable tableName="scheduled_event_executions"/>
+            <dropTable tableName="scheduled_events"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>
