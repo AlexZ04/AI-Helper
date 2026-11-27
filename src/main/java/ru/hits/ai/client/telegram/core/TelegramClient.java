@@ -74,6 +74,18 @@ class TelegramClient {
             return;
         }
 
+        int start = 0;
+        while (start < markdown.length()) {
+            int end = markdownPartEnd(markdown, start);
+            String part = markdown.substring(start, end);
+            if (!part.isBlank()) {
+                sendMarkdownPart(chatId, part);
+            }
+            start = end;
+        }
+    }
+
+    private void sendMarkdownPart(long chatId, String markdown) {
         InputRichMessage message = new InputRichMessage().markdown(markdown);
         SendResponse response = bot.execute(new SendRichMessage(chatId, message));
         if (!response.isOk() && (response.errorCode() == 400 || response.errorCode() == 404)) {
@@ -90,10 +102,7 @@ class TelegramClient {
 
         int start = 0;
         while (start < text.length()) {
-            int end = Math.min(start + MAX_MESSAGE_LENGTH, text.length());
-            if (end < text.length() && Character.isHighSurrogate(text.charAt(end - 1))) {
-                end--;
-            }
+            int end = messagePartEnd(text, start);
 
             SendMessage request = new SendMessage(chatId, text.substring(start, end));
             if (end == text.length() && keyboard != null) {
@@ -102,6 +111,25 @@ class TelegramClient {
             checkSendResponse(bot.execute(request));
             start = end;
         }
+    }
+
+    private int markdownPartEnd(String markdown, int start) {
+        int end = messagePartEnd(markdown, start);
+        if (end < markdown.length()) {
+            int lineEnd = markdown.lastIndexOf('\n', end - 1);
+            if (lineEnd >= start + MAX_MESSAGE_LENGTH / 2) {
+                return lineEnd + 1;
+            }
+        }
+        return end;
+    }
+
+    private int messagePartEnd(String text, int start) {
+        int end = Math.min(start + MAX_MESSAGE_LENGTH, text.length());
+        if (end < text.length() && Character.isHighSurrogate(text.charAt(end - 1))) {
+            return end - 1;
+        }
+        return end;
     }
 
     public int sendReminder(long chatId, String text) {

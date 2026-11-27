@@ -31,6 +31,13 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class Agent {
 
+    private static final String LENGTH_FINISH_REASON = "length";
+    private static final String CONTINUE_ANSWER = """
+            Продолжи предыдущий ответ с места обрыва, начиная с нового предложения или пункта.
+            Выдай оставшуюся часть сейчас. Не повторяй уже перечисленное и не проси подтверждения для продолжения.
+            Опирайся на уже полученные результаты инструментов и явно сообщи, если данных для полной выдачи недостаточно.
+            """;
+
     private final ToolExecutorService toolExecutorService;
     private final ContextService contextService;
     private final SessionHistoryService sessionHistoryService;
@@ -38,6 +45,9 @@ public class Agent {
 
     @Value("${ai-helper.agent.max-tool-rounds}")
     private int maxToolRounds;
+
+    @Value("${ai-helper.agent.max-answer-continuations}")
+    private int maxAnswerContinuations;
 
     @Transactional
     public AgentResponse respondWithNotifications(UUID sessionId, String message, SessionPlatform platform, String platformUserId) {
@@ -86,8 +96,9 @@ public class Agent {
 
             List<ChatToolCall> toolCalls = response.getToolCalls();
             if (toolCalls == null || toolCalls.isEmpty()) {
-                if (StringUtils.hasText(response.getContent())) {
-                    messages.add(AgentMessageUtils.createAssistantMessage(response));
+                ChatMessageRequest answer = finishAnswer(context, messages, tools, response);
+                if (StringUtils.hasText(answer.getContent())) {
+                    messages.add(answer);
                 }
                 break;
             }
@@ -110,4 +121,49 @@ public class Agent {
         return List.copyOf(messages);
     }
 
+    private ChatMessageRequest finishAnswer(SessionContext context, List<ChatMessageRequest> toolMessages,
+                                            List<ChatToolDefinition> tools, ChatMessageResponse firstResponse) {
+        ChatMessageRequest answer = AgentMessageUtils.createAssistantMessage(firstResponse);
+        String finishReason = firstResponse.getFinishReason();
+
+        for (int attempt = 0; attempt < maxAnswerContinuations && LENGTH_FINISH_REASON.equals(finishReason); attempt++) {
+            String prefix = continuationPrefix(answer.getContent());
+            List<ChatMessageRequest> continuation = new ArrayList<>(toolMessages);
+            if (StringUtils.hasText(prefix)) {
+                ChatMessageRequest draft = AgentMessageUtils.createAssistantMessage(firstResponse);
+                draft.setContent(prefix);
+                continuation.add(draft);
+            }
+            continuation.add(AgentMessageUtils.createMessage(MessageRole.USER.toApiValue(), CONTINUE_ANSWER));
+
+            ChatMessageResponse response = contextService.request(context, continuation, tools, false).orElse(null);
+            if (response == null || !StringUtils.hasText(response.getContent())
+                    || (response.getToolCalls() != null && !response.getToolCalls().isEmpty())) {
+                break;
+            }
+
+            String nextText = response.getContent().stripLeading();
+            if (!StringUtils.hasText(prefix)) {
+                answer.setContent(nextText);
+            } else {
+                answer.setContent(prefix.stripTrailing() + "\n" + nextText);
+            }
+            finishReason = response.getFinishReason();
+        }
+
+        if (LENGTH_FINISH_REASON.equals(finishReason) && StringUtils.hasText(answer.getContent())) {
+            answer.setContent(answer.getContent() + "\n\n" + TelegramMessages.AGENT_ANSWER_INCOMPLETE);
+        }
+
+        return answer;
+    }
+
+    private String continuationPrefix(String text) {
+        if (!StringUtils.hasText(text)) {
+            return "";
+        }
+        String draft = text.stripTrailing();
+        int lastLineStart = draft.lastIndexOf('\n');
+        return lastLineStart > 0 ? draft.substring(0, lastLineStart) : draft;
+    }
 }

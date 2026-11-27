@@ -133,6 +133,12 @@ public class LiteLlmClient {
                 .map(ChatCompletionResponse::getChoices)
                 .filter(choices -> !choices.isEmpty())
                 .map(List::getFirst)
-                .map(ChatCompletionChoice::getMessage);
+                .map(choice -> {
+                    ChatMessageResponse message = choice.getMessage();
+                    if (message != null) {
+                        message.setFinishReason(choice.getFinishReason());
+                    }
+                    return message;
+                });
     }
 }
