@@ -4,9 +4,11 @@ import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.http.converter.HttpMessageConversionException;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
@@ -73,7 +75,12 @@ public class LiteLlmClient {
         ChatCompletionRequestBody request = new ChatCompletionRequestBody(modelAlias, messages, outputTokens, tools, toolChoice);
 
         try {
-            return processResponse(retrieveResponse(request));
+            ResponseEntity<ChatCompletionResponse> reply = retrieveResponse(request);
+            if (reply.getBody() == null && reply.getStatusCode().value() != 200) {
+                return Optional.empty();
+            }
+            ChatMessageResponse response = extractMessage(reply.getBody());
+            return Optional.of(response);
         } catch (RestClientException | HttpMessageConversionException failure) {
             String reason = failure instanceof RestClientResponseException responseError
                     ? "HTTP " + responseError.getStatusCode().value()
@@ -119,26 +126,27 @@ public class LiteLlmClient {
         }
     }
 
-    private ChatCompletionResponse retrieveResponse(ChatCompletionRequestBody request) {
+    private ResponseEntity<ChatCompletionResponse> retrieveResponse(ChatCompletionRequestBody request) {
         return restClient.post()
                 .uri(llmRequestPath)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(request)
                 .retrieve()
-                .body(ChatCompletionResponse.class);
+                .toEntity(ChatCompletionResponse.class);
     }
 
-    private Optional<ChatMessageResponse> processResponse(ChatCompletionResponse response) {
-        return Optional.ofNullable(response)
+    private ChatMessageResponse extractMessage(ChatCompletionResponse response) {
+        ChatCompletionChoice choice = Optional.ofNullable(response)
                 .map(ChatCompletionResponse::getChoices)
                 .filter(choices -> !choices.isEmpty())
                 .map(List::getFirst)
-                .map(choice -> {
-                    ChatMessageResponse message = choice.getMessage();
-                    if (message != null) {
-                        message.setFinishReason(choice.getFinishReason());
-                    }
-                    return message;
-                });
+                .orElse(null);
+        if (choice == null) {
+            return new ChatMessageResponse();
+        }
+
+        ChatMessageResponse message = choice.getMessage() == null ? new ChatMessageResponse() : choice.getMessage();
+        message.setFinishReason(choice.getFinishReason());
+        return message;
     }
 }

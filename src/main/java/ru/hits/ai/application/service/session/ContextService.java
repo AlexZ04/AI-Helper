@@ -51,9 +51,9 @@ public class ContextService {
         return new SessionContext(sessionId, history, AgentMessageUtils.createMessage(MessageRole.USER.toApiValue(), message));
     }
 
-    public Optional<ChatMessageResponse> request(SessionContext context, List<ChatMessageRequest> generated,
+    public Optional<ChatMessageResponse> request(SessionContext context, List<ChatMessageRequest> generatedTexts,
                                                  List<ChatToolDefinition> tools, boolean toolCallsAllowed) {
-        List<ChatMessageRequest> currentTurn = ContextUtils.buildCurrentTurn(context.getUserMessage(), generated);
+        List<ChatMessageRequest> currentTurn = ContextUtils.buildCurrentTurn(context.getUserMessage(), generatedTexts);
         SessionHistory history = context.getHistory();
 
         ContextCompaction checkpoint = resolveLatestCompaction(context);

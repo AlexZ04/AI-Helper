@@ -10,6 +10,9 @@ public class TelegramMessages {
     public final String TOO_MANY_ATTEMPTS = "Слишком много попыток. Попробуйте позже.";
     public final String AGENT_TEXT_REQUIRED = "Отправь текстовое сообщение.";
     public final String AGENT_UNAVAILABLE = "Не удалось получить ответ агента. Попробуй ещё раз позже.";
+    public final String AGENT_EMPTY_ANSWER = "Модель остановилась на этапе подготовки ответа и вернула пустой текст.";
+    public final String AGENT_FINAL_ANSWER_UNAVAILABLE =
+            "Агент дошёл до обработки результатов инструментов, но итоговый ответ модели получить не удалось.";
     public final String AGENT_ANSWER_INCOMPLETE = "Ответ прервался. Выше — часть, которую удалось получить.";
     public final String MEMORY_UPDATED_NOTICE = "Память обновлена";
 

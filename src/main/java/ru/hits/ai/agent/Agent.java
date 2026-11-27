@@ -32,16 +32,17 @@ import java.util.UUID;
 public class Agent {
 
     private static final String LENGTH_FINISH_REASON = "length";
-    private static final String CONTINUE_ANSWER = """
-            Продолжи предыдущий ответ с места обрыва, начиная с нового предложения или пункта.
-            Выдай оставшуюся часть сейчас. Не повторяй уже перечисленное и не проси подтверждения для продолжения.
-            Опирайся на уже полученные результаты инструментов и явно сообщи, если данных для полной выдачи недостаточно.
-            """;
 
     private final ToolExecutorService toolExecutorService;
     private final ContextService contextService;
     private final SessionHistoryService sessionHistoryService;
     private final ApplicationEventPublisher eventPublisher;
+
+    @Value("${ai-helper.agent.retry-final-answer-prompt}")
+    private String retryFinalAnswerPrompt;
+
+    @Value("${ai-helper.agent.continue-answer-prompt}")
+    private String continueAnswerPrompt;
 
     @Value("${ai-helper.agent.max-tool-rounds}")
     private int maxToolRounds;
@@ -95,18 +96,9 @@ public class Agent {
             }
 
             List<ChatToolCall> toolCalls = response.getToolCalls();
-            if (toolCalls == null || toolCalls.isEmpty()) {
-                ChatMessageRequest answer = finishAnswer(context, messages, tools, response);
-                if (StringUtils.hasText(answer.getContent())) {
-                    messages.add(answer);
-                }
-                break;
-            }
-
-            if (!toolCallsAllowed || toolCalls.stream().anyMatch(call -> call == null || !StringUtils.hasText(call.getId()))) {
-                if (StringUtils.hasText(response.getContent())) {
-                    messages.add(AgentMessageUtils.createMessage(MessageRole.ASSISTANT.toApiValue(), response.getContent()));
-                }
+            if (!toolCallsAllowed || toolCalls == null || toolCalls.isEmpty()
+                    || toolCalls.stream().anyMatch(call -> call == null || !StringUtils.hasText(call.getId()))) {
+                messages.add(resolveFinalAnswer(context, messages, tools, response));
                 break;
             }
 
@@ -119,6 +111,30 @@ public class Agent {
         }
 
         return List.copyOf(messages);
+    }
+
+    private ChatMessageRequest resolveFinalAnswer(SessionContext context, List<ChatMessageRequest> messages,
+                                                 List<ChatToolDefinition> tools, ChatMessageResponse response) {
+        if (!StringUtils.hasText(response.getContent())) {
+            List<ChatMessageRequest> retry = new ArrayList<>(messages);
+            retry.add(AgentMessageUtils.createMessage(MessageRole.USER.toApiValue(), retryFinalAnswerPrompt));
+            response = contextService.request(context, retry, tools, false)
+                    .orElse(null);
+        }
+
+        if (response == null || !StringUtils.hasText(response.getContent())) {
+            return unavailableFinalAnswer(messages);
+        }
+        if (response.getToolCalls() != null && !response.getToolCalls().isEmpty()) {
+            return AgentMessageUtils.createMessage(MessageRole.ASSISTANT.toApiValue(), response.getContent());
+        }
+        return finishAnswer(context, messages, tools, response);
+    }
+
+    private ChatMessageRequest unavailableFinalAnswer(List<ChatMessageRequest> messages) {
+        String text = messages.isEmpty()
+                ? TelegramMessages.AGENT_EMPTY_ANSWER : TelegramMessages.AGENT_FINAL_ANSWER_UNAVAILABLE;
+        return AgentMessageUtils.createMessage(MessageRole.ASSISTANT.toApiValue(), text);
     }
 
     private ChatMessageRequest finishAnswer(SessionContext context, List<ChatMessageRequest> toolMessages,
@@ -134,7 +150,7 @@ public class Agent {
                 draft.setContent(prefix);
                 continuation.add(draft);
             }
-            continuation.add(AgentMessageUtils.createMessage(MessageRole.USER.toApiValue(), CONTINUE_ANSWER));
+            continuation.add(AgentMessageUtils.createMessage(MessageRole.USER.toApiValue(), continueAnswerPrompt));
 
             ChatMessageResponse response = contextService.request(context, continuation, tools, false).orElse(null);
             if (response == null || !StringUtils.hasText(response.getContent())
