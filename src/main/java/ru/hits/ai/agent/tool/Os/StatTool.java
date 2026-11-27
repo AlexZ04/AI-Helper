@@ -17,7 +17,7 @@ public class StatTool implements Tool {
     @Override public String getName() { return "stat"; }
 
     @Override public String getDescription() {
-        return "Метаданные файла/директории: тип, размер, mtime, права.";
+        return "Returns the type, size, modification time, and permissions of a file or directory.";
     }
 
     @Override public Map<String, Object> getParameters() {

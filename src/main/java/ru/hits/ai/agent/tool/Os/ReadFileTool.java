@@ -21,7 +21,7 @@ public class ReadFileTool implements Tool {
     @Override public String getName() { return "read_file"; }
 
     @Override public String getDescription() {
-        return "Читает текстовый файл из /workspace. Большие файлы обрезаются до 256 KB.";
+        return "Reads a text file in /workspace. Output is limited to 256 KiB.";
     }
 
     @Override public Map<String, Object> getParameters() {
@@ -29,7 +29,7 @@ public class ReadFileTool implements Tool {
                 "type", "object",
                 "properties", Map.of(
                         "path", Map.of("type", "string",
-                                "description", "Путь относительно /workspace"),
+                                "description", "Path relative to /workspace."),
                         "max_bytes", Map.of("type", "integer",
                                 "default", MAX_BYTES, "minimum", 1, "maximum", MAX_BYTES)
                 ),

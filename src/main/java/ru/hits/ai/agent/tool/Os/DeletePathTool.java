@@ -17,7 +17,7 @@ public class DeletePathTool implements Tool {
     @Override public String getName() { return "delete_path"; }
 
     @Override public String getDescription() {
-        return "Удаляет файл или директорию (рекурсивно) внутри /workspace.";
+        return "Deletes a file or directory in /workspace. Supports recursive deletion.";
     }
 
     @Override public Map<String, Object> getParameters() {
@@ -26,7 +26,7 @@ public class DeletePathTool implements Tool {
                 "properties", Map.of(
                         "path", Map.of("type", "string"),
                         "recursive", Map.of("type", "boolean", "default", false,
-                                "description", "Удалить директорию со всем содержимым")
+                                "description", "Delete the directory and all its contents.")
                 ),
                 "required", List.of("path")
         );

@@ -17,7 +17,7 @@ public class ListDirTool implements Tool {
     @Override public String getName() { return "list_dir"; }
 
     @Override public String getDescription() {
-        return "Список файлов и директорий в /workspace. Рекурсивно до заданной глубины.";
+        return "Lists files and directories in /workspace. Supports recursive listing up to the specified depth.";
     }
 
     @Override public Map<String, Object> getParameters() {

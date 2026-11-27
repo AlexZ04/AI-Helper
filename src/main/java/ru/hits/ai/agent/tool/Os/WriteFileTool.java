@@ -20,7 +20,7 @@ public class WriteFileTool implements Tool {
     @Override public String getName() { return "write_file"; }
 
     @Override public String getDescription() {
-        return "Создаёт или перезаписывает текстовый файл в /workspace. UTF-8, макс 1 MB.";
+        return "Creates or overwrites a UTF-8 text file in /workspace. Content is limited to 1 MiB.";
     }
 
     @Override public Map<String, Object> getParameters() {
@@ -28,9 +28,9 @@ public class WriteFileTool implements Tool {
                 "type", "object",
                 "properties", Map.of(
                         "path", Map.of("type", "string",
-                                "description", "Путь относительно /workspace"),
+                                "description", "Path relative to /workspace."),
                         "content", Map.of("type", "string",
-                                "description", "Содержимое в UTF-8"),
+                                "description", "UTF-8 text to write."),
                         "overwrite", Map.of("type", "boolean", "default", false),
                         "create_dirs", Map.of("type", "boolean", "default", true)
                 ),
