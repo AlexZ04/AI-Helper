@@ -12,6 +12,8 @@ import ru.hits.ai.application.models.litellm.ChatToolDefinition;
 import ru.hits.ai.application.models.session.FittedContext;
 import ru.hits.ai.application.models.session.SessionContext;
 import ru.hits.ai.application.models.session.SessionHistory;
+import ru.hits.ai.application.models.tool.ToolExecutionContext;
+import ru.hits.ai.application.service.skill.SkillManagerService;
 import ru.hits.ai.application.utils.AgentMessageUtils;
 import ru.hits.ai.application.utils.ContextUtils;
 import ru.hits.ai.domain.entity.session.ContextCompaction;
@@ -21,6 +23,7 @@ import ru.hits.ai.infrastructure.litellm.LiteLlmClient;
 import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -39,6 +42,7 @@ public class ContextService {
     private final LiteLlmClient liteLlmClient;
     private final ApplicationEventPublisher eventPublisher;
     private final ObjectMapper objectMapper;
+    private final SkillManagerService skillManagerService;
 
     @Value("${ai-helper.agent.system-prompt}")
     private String systemPrompt;
@@ -46,9 +50,11 @@ public class ContextService {
     @Value("${ai-helper.litellm.max-output-tokens}")
     private int maxOutputTokens;
 
-    public SessionContext createContext(UUID sessionId, String message) {
+    public SessionContext createContext(ToolExecutionContext toolContext, String message) {
+        UUID sessionId = toolContext.getSessionId();
         SessionHistory history = sessionHistoryService.loadHistoryForUpdate(sessionId);
-        return new SessionContext(sessionId, history, AgentMessageUtils.createMessage(MessageRole.USER.toApiValue(), message));
+        ChatMessageRequest userMessage = AgentMessageUtils.createMessage(MessageRole.USER.toApiValue(), message);
+        return new SessionContext(sessionId, history, userMessage, toolContext);
     }
 
     public Optional<ChatMessageResponse> request(SessionContext context, List<ChatMessageRequest> generatedTexts,
@@ -58,7 +64,9 @@ public class ContextService {
 
         ContextCompaction checkpoint = resolveLatestCompaction(context);
         String model = history.getModelAlias();
-        FittedContext prepared = fitContext(context.getSessionId(), history, checkpoint, currentTurn, tools, true);
+        String requestSystemPrompt = buildSystemPrompt(context.getToolContext().getActiveSkills());
+        FittedContext prepared = fitContext(context.getSessionId(), history, checkpoint, currentTurn, tools, true,
+                requestSystemPrompt);
         List<ChatMessageRequest> messages = prepared.getMessages();
         int tokens = prepared.getInputTokens();
 
@@ -82,7 +90,7 @@ public class ContextService {
         ContextCompaction checkpoint = resolveLatestCompaction(context);
 
         List<ChatMessageRequest> currentTurn = ContextUtils.buildCurrentTurn(context.getUserMessage(), generated);
-        List<ChatMessageRequest> messages = ContextUtils.buildChatPrompt(objectMapper, systemPrompt, history.getModelAlias(),
+        List<ChatMessageRequest> messages = ContextUtils.buildChatPrompt(objectMapper, buildSystemPrompt(Map.of()), history.getModelAlias(),
                 remaining(history, checkpoint), checkpoint, currentTurn);
         if (estimator.reserveEstimateBySize(messages, tools) >= compactionThreshold(history.getModelAlias())) {
             eventPublisher.publishEvent(new SessionContextCheckRequested(context.getSessionId()));
@@ -91,15 +99,15 @@ public class ContextService {
 
     public void compactAfterTurn(UUID sessionId, List<ChatToolDefinition> tools) {
         SessionHistory history = sessionHistoryService.loadHistoryForUpdate(sessionId);
-        fitContext(sessionId, history, history.getCompaction(), List.of(), tools, false);
+        fitContext(sessionId, history, history.getCompaction(), List.of(), tools, false, buildSystemPrompt(Map.of()));
     }
 
     private FittedContext fitContext(UUID sessionId, SessionHistory sessionHistory,
                                       ContextCompaction checkpoint, List<ChatMessageRequest> currentTurn,
-                                      List<ChatToolDefinition> tools, boolean requiredForRequest) {
+                                      List<ChatToolDefinition> tools, boolean requiredForRequest, String requestSystemPrompt) {
         String model = sessionHistory.getModelAlias();
         List<SessionMessage> history = remaining(sessionHistory, checkpoint);
-        List<ChatMessageRequest> messages = ContextUtils.buildChatPrompt(objectMapper, systemPrompt, model, history,
+        List<ChatMessageRequest> messages = ContextUtils.buildChatPrompt(objectMapper, requestSystemPrompt, model, history,
                 checkpoint, currentTurn);
         int tokens = estimator.estimateContextTokens(model, messages, tools);
 
@@ -122,7 +130,7 @@ public class ContextService {
 
             ContextCompaction summary = candidate.get();
             List<SessionMessage> tail = remaining(sessionHistory, summary);
-            List<ChatMessageRequest> compacted = ContextUtils.buildChatPrompt(objectMapper, systemPrompt, model, tail,
+            List<ChatMessageRequest> compacted = ContextUtils.buildChatPrompt(objectMapper, requestSystemPrompt, model, tail,
                     summary, currentTurn);
             int compactedTokens = estimator.estimateContextTokens(model, compacted, tools);
             if (compactedTokens >= tokens) {
@@ -135,6 +143,20 @@ public class ContextService {
             tokens = compactedTokens;
         }
         return new FittedContext(messages, tokens);
+    }
+
+    private String buildSystemPrompt(Map<String, String> activeSkills) {
+        var catalog = skillManagerService.getSkills();
+        if (catalog.isEmpty()) {
+            return systemPrompt;
+        }
+
+        var prompt = new StringBuilder(systemPrompt)
+                .append("\n\nДоступные навыки (имя и описание):\n")
+                .append(objectMapper.writeValueAsString(catalog));
+        activeSkills.forEach((name, content) -> prompt.append("\n\nАктивированный навык ").append(name)
+                .append("\n").append(content));
+        return prompt.toString();
     }
 
     private ContextCompaction resolveLatestCompaction(SessionContext context) {

@@ -5,7 +5,10 @@ import lombok.RequiredArgsConstructor;
 import ru.hits.ai.application.enums.SessionPlatform;
 import ru.hits.ai.application.models.memory.MemoryResult;
 
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -25,11 +28,21 @@ public class ToolExecutionContext {
 
     private final Set<String> reviewedMemoryContents = new HashSet<>();
 
+    private final Map<String, String> activeSkills = new LinkedHashMap<>();
+
     @Getter
     private boolean memoryChanged;
 
     public ToolExecutionContext(UUID sessionId) {
         this(sessionId, null, null);
+    }
+
+    public Map<String, String> getActiveSkills() {
+        return Collections.unmodifiableMap(activeSkills);
+    }
+
+    public void activateSkill(String name, String content) {
+        activeSkills.putIfAbsent(name, content);
     }
 
     public boolean hasVerifiedMemory(UUID id) {

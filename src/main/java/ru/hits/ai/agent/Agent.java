@@ -56,10 +56,10 @@ public class Agent {
             return new AgentResponse(Optional.empty(), List.of());
         }
 
-        SessionContext context = contextService.createContext(sessionId, message);
-        List<ChatToolDefinition> tools = toolExecutorService.getToolDefinitions();
         ToolExecutionContext toolContext = new ToolExecutionContext(sessionId, platform, platformUserId);
-        List<ChatMessageRequest> generatedMessages = processRequest(context, tools, toolContext);
+        SessionContext context = contextService.createContext(toolContext, message);
+        List<ChatToolDefinition> tools = toolExecutorService.getToolDefinitions();
+        List<ChatMessageRequest> generatedMessages = processRequest(context, tools);
 
         List<ChatMessageRequest> newMessages = new ArrayList<>();
         newMessages.add(context.getUserMessage());
@@ -82,8 +82,7 @@ public class Agent {
         return new AgentResponse(answer, notifications);
     }
 
-    private List<ChatMessageRequest> processRequest(SessionContext context, List<ChatToolDefinition> tools,
-                                                    ToolExecutionContext toolContext) {
+    private List<ChatMessageRequest> processRequest(SessionContext context, List<ChatToolDefinition> tools) {
         List<ChatMessageRequest> messages = new ArrayList<>();
 
         for (int round = 0; round <= maxToolRounds; round++) {
@@ -104,7 +103,7 @@ public class Agent {
 
             messages.add(AgentMessageUtils.createAssistantMessage(response));
             for (ChatToolCall toolCall : toolCalls) {
-                ChatMessageRequest toolResult = AgentMessageUtils.createMessage(MessageRole.TOOL.toApiValue(), toolExecutorService.executeTool(toolCall, toolContext));
+                ChatMessageRequest toolResult = AgentMessageUtils.createMessage(MessageRole.TOOL.toApiValue(), toolExecutorService.executeTool(toolCall, context.getToolContext()));
                 toolResult.setToolCallId(toolCall.getId());
                 messages.add(toolResult);
             }
