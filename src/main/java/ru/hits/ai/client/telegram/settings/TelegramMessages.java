@@ -15,6 +15,7 @@ public class TelegramMessages {
             "Агент дошёл до обработки результатов инструментов, но итоговый ответ модели получить не удалось.";
     public final String AGENT_ANSWER_INCOMPLETE = "Ответ прервался. Выше — часть, которую удалось получить.";
     public final String MEMORY_UPDATED_NOTICE = "Память обновлена";
+    public final String SKILL_LOADED_NOTICE = "Загружен скилл: %s";
 
     public final String NEW_SESSION_BUTTON = "Новая сессия";
     public final String LIST_SESSIONS_BUTTON = "Список сессий";

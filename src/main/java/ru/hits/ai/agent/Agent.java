@@ -78,8 +78,13 @@ public class Agent {
                         .equals(reply.getRole()))
                 .map(ChatMessageRequest::getContent)
                 .filter(StringUtils::hasText);
-        List<String> notifications = toolContext.isMemoryChanged() ? List.of(TelegramMessages.MEMORY_UPDATED_NOTICE) : List.of();
-        return new AgentResponse(answer, notifications);
+        List<String> notifications = new ArrayList<>();
+        if (toolContext.isMemoryChanged()) {
+            notifications.add(TelegramMessages.MEMORY_UPDATED_NOTICE);
+        }
+        toolContext.getActiveSkills().keySet().forEach(name ->
+                notifications.add(TelegramMessages.SKILL_LOADED_NOTICE.formatted(name)));
+        return new AgentResponse(answer, List.copyOf(notifications));
     }
 
     private List<ChatMessageRequest> processRequest(SessionContext context, List<ChatToolDefinition> tools) {
