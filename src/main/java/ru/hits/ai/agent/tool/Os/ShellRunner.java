@@ -73,6 +73,41 @@ public final class ShellRunner {
         }
     }
 
+    public Result runOp(Map<String,Object> request) throws IOException, InterruptedException {
+        List<String> cmd = new ArrayList<>(List.of("docker"));
+        if (!dockerContext.isBlank()) cmd.addAll(List.of("--context", dockerContext));
+        cmd.addAll(List.of("exec", "-i", container, "python3", "/usr/local/bin/sandbox-run.py"));
+
+        byte[] body = objectMapper.writeValueAsBytes(request);
+
+        long start = System.nanoTime();
+        Process p = new ProcessBuilder(cmd).start();
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            Future<byte[]> outF = pool.submit(() -> readCapped(p.getInputStream()));
+            Future<byte[]> errF = pool.submit(() -> readCapped(p.getErrorStream()));
+
+            try (OutputStream stdin = p.getOutputStream()) { stdin.write(body); }
+
+            boolean finished = p.waitFor(DEFAULT_TIMEOUT_SEC + 10, TimeUnit.SECONDS);
+            if (!finished) { p.destroyForcibly(); p.waitFor(2, TimeUnit.SECONDS); }
+
+            byte[] out = readOutput(outF);
+            byte[] err = readOutput(errF);
+
+            long dur = (System.nanoTime() - start) / 1_000_000;
+            boolean trunc = out.length >= MAX_OUTPUT_BYTES || err.length >= MAX_OUTPUT_BYTES;
+
+            return new Result(finished ? p.exitValue() : -1,
+                    new String(out, StandardCharsets.UTF_8),
+                    new String(err, StandardCharsets.UTF_8),
+                    trunc, dur);
+        } finally {
+            if (p.isAlive()) p.destroyForcibly();
+            pool.shutdownNow();
+        }
+    }
+
     private static byte[] readOutput(Future<byte[]> output) throws InterruptedException {
         try {
             return output.get(2, TimeUnit.SECONDS);

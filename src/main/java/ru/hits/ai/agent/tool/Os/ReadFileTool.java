@@ -1,7 +1,5 @@
 package ru.hits.ai.agent.tool.Os;
 
-
-import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 
 import org.springframework.stereotype.Component;
@@ -10,13 +8,16 @@ import ru.hits.ai.application.models.tool.ToolExecutionContext;
 
 import tools.jackson.databind.JsonNode;
 
-import java.nio.file.Path;
-
+import lombok.RequiredArgsConstructor;
 import java.util.List;
 import java.util.Map;
+
 @Component
+@RequiredArgsConstructor
 public class ReadFileTool implements Tool {
+
     private static final int MAX_BYTES = 256 * 1024;
+    private final ShellRunner shellRunner;
 
     @Override public String getName() { return "read_file"; }
 
@@ -25,40 +26,24 @@ public class ReadFileTool implements Tool {
     }
 
     @Override public Map<String, Object> getParameters() {
-        return Map.of(
-                "type", "object",
-                "properties", Map.of(
-                        "path", Map.of("type", "string",
-                                "description", "Path relative to /workspace."),
-                        "max_bytes", Map.of("type", "integer",
-                                "default", MAX_BYTES, "minimum", 1, "maximum", MAX_BYTES)
-                ),
-                "required", List.of("path")
-        );
+        return Map.of("type", "object", "properties", Map.of(
+                "path", Map.of("type", "string", "description", "Path relative to /workspace."),
+                "max_bytes", Map.of("type", "integer", "default", MAX_BYTES,
+                        "minimum", 1, "maximum", MAX_BYTES,
+                        "description", "Maximum number of bytes to read.")
+        ), "required", List.of("path"));
     }
 
     @Override public String execute(JsonNode args, ToolExecutionContext ctx) {
-        Path p;
-        try { p = ShellRunner.safeResolve(args.get("path").asText()); }
-        catch (Exception e) { return "ERROR: " + e.getMessage(); }
-
-        if (!Files.exists(p)) return "ERROR: not found: " + args.get("path").asText();
-        if (!Files.isRegularFile(p)) return "ERROR: not a regular file";
-
+        String rel = args.path("path").asString("");
+        if (rel == null || rel.isBlank()) return "ERROR: empty path";
+        int limit = Math.min(MAX_BYTES, Math.max(1, args.path("max_bytes").asInt(MAX_BYTES)));
         try {
-            int limit = Math.min(MAX_BYTES, args.path("max_bytes").asInt(MAX_BYTES));
-            long size = Files.size(p);
-            byte[] bytes;
-            try (var in = Files.newInputStream(p)) {
-                bytes = in.readNBytes(limit);
-            }
-            String text = new String(bytes, StandardCharsets.UTF_8);
-            String header = "path: " + args.get("path").asText() + "\n"
-                    + "size_bytes: " + size + "\n"
-                    + (size > limit ? "truncated: true (showing " + limit + " bytes)\n" : "");
-            return header + "--- content ---\n" + text;
+            var r = shellRunner.runOp(Map.of("op", "read_file", "path", rel, "max_bytes", limit));
+            if (r.exitCode() != 0) return "ERROR: " + r.stderr().trim();
+            return r.stdout();
         } catch (Exception e) {
-            return "ERROR: " + e.getMessage();
+            return "ERROR: " + e.getClass().getSimpleName() + ": " + e.getMessage();
         }
     }
 }

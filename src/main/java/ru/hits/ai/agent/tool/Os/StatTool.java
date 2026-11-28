@@ -12,8 +12,14 @@ import tools.jackson.databind.JsonNode;
 
 import java.nio.file.Path;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
+
 @Component
+@RequiredArgsConstructor
 public class StatTool implements Tool {
+
+    private final ShellRunner shellRunner;
+
     @Override public String getName() { return "stat"; }
 
     @Override public String getDescription() {
@@ -21,28 +27,20 @@ public class StatTool implements Tool {
     }
 
     @Override public Map<String, Object> getParameters() {
-        return Map.of("type", "object",
-                "properties", Map.of("path", Map.of("type", "string")),
-                "required", List.of("path"));
+        return Map.of("type", "object", "properties", Map.of(
+                "path", Map.of("type", "string", "description", "Path relative to /workspace.")
+        ), "required", List.of("path"));
     }
 
     @Override public String execute(JsonNode args, ToolExecutionContext ctx) {
-        Path p;
-        try { p = ShellRunner.safeResolve(args.get("path").asText()); }
-        catch (Exception e) { return "ERROR: " + e.getMessage(); }
-
-        if (!Files.exists(p)) return "exists: false";
+        String rel = args.path("path").asString("");
+        if (rel == null || rel.isBlank()) return "ERROR: empty path";
         try {
-            BasicFileAttributes a = Files.readAttributes(p, BasicFileAttributes.class);
-            return "exists: true\n"
-                    + "type: " + (a.isDirectory() ? "dir" : a.isRegularFile() ? "file" : "other") + "\n"
-                    + "size: " + a.size() + "\n"
-                    + "mtime: " + a.lastModifiedTime() + "\n"
-                    + "readable: " + Files.isReadable(p) + "\n"
-                    + "writable: " + Files.isWritable(p) + "\n"
-                    + "executable: " + Files.isExecutable(p) + "\n";
+            var r = shellRunner.runOp(Map.of("op", "stat", "path", rel));
+            if (r.exitCode() != 0) return "ERROR: " + r.stderr().trim();
+            return r.stdout();
         } catch (Exception e) {
-            return "ERROR: " + e.getMessage();
+            return "ERROR: " + e.getClass().getSimpleName() + ": " + e.getMessage();
         }
     }
 }

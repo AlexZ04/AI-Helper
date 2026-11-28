@@ -13,9 +13,13 @@ import java.nio.file.Path;
 
 import java.util.List;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
+
 @Component
+@RequiredArgsConstructor
 public class WriteFileTool implements Tool {
-    private static final long MAX_WRITE_BYTES = 1024 * 1024; // 1 MB
+
+    private final ShellRunner shellRunner;
 
     @Override public String getName() { return "write_file"; }
 
@@ -24,51 +28,28 @@ public class WriteFileTool implements Tool {
     }
 
     @Override public Map<String, Object> getParameters() {
-        return Map.of(
-                "type", "object",
-                "properties", Map.of(
-                        "path", Map.of("type", "string",
-                                "description", "Path relative to /workspace."),
-                        "content", Map.of("type", "string",
-                                "description", "UTF-8 text to write."),
-                        "overwrite", Map.of("type", "boolean", "default", false),
-                        "create_dirs", Map.of("type", "boolean", "default", true)
-                ),
-                "required", List.of("path", "content")
-        );
+        return Map.of("type", "object", "properties", Map.of(
+                "path", Map.of("type", "string", "description", "Path relative to /workspace."),
+                "content", Map.of("type", "string", "description", "UTF-8 text to write."),
+                "overwrite", Map.of("type", "boolean", "default", false,
+                        "description", "Allow replacing an existing file."),
+                "create_dirs", Map.of("type", "boolean", "default", true,
+                        "description", "Create parent directories if they don't exist.")
+        ), "required", List.of("path", "content"));
     }
 
     @Override public String execute(JsonNode args, ToolExecutionContext ctx) {
-        Path target;
-        try { target = ShellRunner.safeResolve(args.get("path").asText()); }
-        catch (Exception e) { return "ERROR: " + e.getMessage(); }
-
-        if (target.equals(ShellRunner.WORKSPACE))
-            return "ERROR: path must point to a file";
-        if (Files.isDirectory(target))
-            return "ERROR: path is a directory";
-
-        String content = args.get("content").asText();
-        if (content.getBytes(StandardCharsets.UTF_8).length > MAX_WRITE_BYTES)
-            return "ERROR: content exceeds " + MAX_WRITE_BYTES + " bytes";
-
+        String rel = args.path("path").asString("");
+        if (rel == null || rel.isBlank()) return "ERROR: empty path";
+        String content = args.path("content").asString("");
         boolean overwrite = args.path("overwrite").asBoolean(false);
         boolean createDirs = args.path("create_dirs").asBoolean(true);
-
         try {
-            if (createDirs && target.getParent() != null)
-                Files.createDirectories(target.getParent());
-            if (Files.exists(target) && !overwrite)
-                return "ERROR: file exists (overwrite=true to replace)";
-
-            Path tmp = Files.createTempFile(
-                    target.getParent() != null ? target.getParent() : ShellRunner.WORKSPACE,
-                    ".wf-", ".tmp");
-            Files.writeString(tmp, content, StandardCharsets.UTF_8);
-            Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING,
-                    StandardCopyOption.ATOMIC_MOVE);
-            return "OK: wrote " + content.getBytes(StandardCharsets.UTF_8).length
-                    + " bytes to " + args.get("path").asText();
+            var r = shellRunner.runOp(Map.of(
+                    "op", "write_file", "path", rel, "content", content,
+                    "overwrite", overwrite, "create_dirs", createDirs));
+            if (r.exitCode() != 0) return "ERROR: " + r.stderr().trim();
+            return r.stdout().trim();
         } catch (Exception e) {
             return "ERROR: " + e.getClass().getSimpleName() + ": " + e.getMessage();
         }
