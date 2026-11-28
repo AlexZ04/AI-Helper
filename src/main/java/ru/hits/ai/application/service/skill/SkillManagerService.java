@@ -13,12 +13,17 @@ import ru.hits.ai.application.models.skill.SkillMetadata;
 
 import java.io.BufferedReader;
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Pattern;
 
@@ -28,6 +33,8 @@ public class SkillManagerService {
 
     private static final String SKILL_FILE = "SKILL.md";
     private static final String FRONT_MATTER_DELIMITER = "---";
+    private static final Set<String> RESOURCE_DIRECTORIES = Set.of("references", "assets");
+    private static final int MAX_RESOURCE_BYTES = 64 * 1024;
     private static final Pattern SKILL_NAME = Pattern.compile("[a-z0-9]+(?:-[a-z0-9]+)*");
 
     private final Map<String, SkillMetadata> catalog = new TreeMap<>();
@@ -71,6 +78,50 @@ public class SkillManagerService {
             return Optional.empty();
         }
         return Optional.of(Files.readString(file));
+    }
+
+    public Optional<String> readResource(String skillName, String relativePath) throws IOException {
+        if (!catalog.containsKey(skillName) || !isResourcePath(relativePath)) {
+            return Optional.empty();
+        }
+
+        Path skillFile = findSkillFile(skillsDirectory.resolve(skillName));
+        if (skillFile == null) {
+            return Optional.empty();
+        }
+
+        Path file;
+        try {
+            file = skillFile.getParent().resolve(relativePath);
+        } catch (InvalidPathException failure) {
+            return Optional.empty();
+        }
+
+        if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS) || !file.equals(file.toRealPath())) {
+            return Optional.empty();
+        }
+
+        try (var input = Files.newInputStream(file, LinkOption.NOFOLLOW_LINKS)) {
+            byte[] bytes = input.readNBytes(MAX_RESOURCE_BYTES + 1);
+            if (bytes.length > MAX_RESOURCE_BYTES) {
+                return Optional.empty();
+            }
+            String content = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString();
+            boolean hasBinaryCharacters = content.codePoints()
+                    .anyMatch(character -> Character.isISOControl(character)
+                            && character != '\n' && character != '\r' && character != '\t');
+            return hasBinaryCharacters ? Optional.empty() : Optional.of(content);
+        }
+    }
+
+    private boolean isResourcePath(String path) {
+        if (path.indexOf('\\') >= 0 || path.indexOf(':') >= 0) {
+            return false;
+        }
+        String[] parts = path.split("/", -1);
+        return parts.length > 1 && RESOURCE_DIRECTORIES.contains(parts[0])
+                && Arrays.stream(parts).skip(1)
+                .noneMatch(part -> part.isBlank() || part.equals(".") || part.equals(".."));
     }
 
     private void discoverSkill(Path directory, Yaml yaml) {
