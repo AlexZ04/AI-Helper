@@ -13,5 +13,6 @@
     <include file="db/changelog/005-long-term-memory.xml"/>
     <include file="db/changelog/006-scheduled-notifications.xml"/>
     <include file="db/changelog/007-recurring-reminders.xml"/>
+    <include file="db/changelog/008-nba-calendars.xml"/>
 
 </databaseChangeLog>

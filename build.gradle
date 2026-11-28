@@ -18,6 +18,7 @@ repositories {
 }
 
 dependencies {
+	implementation 'org.mnode.ical4j:ical4j:4.3.0'
 	implementation 'org.yaml:snakeyaml'
 	implementation 'org.jsoup:jsoup:1.23.2'
 	implementation 'org.apache.httpcomponents.client5:httpclient5'

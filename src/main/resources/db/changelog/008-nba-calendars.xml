@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="
+          http://www.liquibase.org/xml/ns/dbchangelog
+          https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.9.xsd">
+
+    <changeSet id="008-nba-calendars" author="a.zinovjev">
+        <createTable tableName="calendar_schedules">
+            <column name="team" type="varchar(3)"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="last_attempt_at" type="timestamptz"/>
+            <column name="last_successful_sync_at" type="timestamptz"/>
+            <column name="last_error" type="varchar(128)"/>
+        </createTable>
+
+        <sql>
+            INSERT INTO calendar_schedules (team) VALUES
+                ('ATL'), ('BOS'), ('BKN'), ('CHA'), ('CHI'), ('CLE'),
+                ('DAL'), ('DEN'), ('DET'), ('GSW'), ('HOU'), ('IND'),
+                ('LAC'), ('LAL'), ('MEM'), ('MIA'), ('MIL'), ('MIN'),
+                ('NOP'), ('NYK'), ('OKC'), ('ORL'), ('PHI'), ('PHX'),
+                ('POR'), ('SAC'), ('SAS'), ('TOR'), ('UTA'), ('WAS');
+        </sql>
+
+        <createTable tableName="calendar_subscriptions">
+            <column name="id" type="uuid"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="team" type="varchar(3)">
+                <constraints nullable="false" foreignKeyName="fk_calendar_subscriptions_team" references="calendar_schedules(team)"/>
+            </column>
+            <column name="platform" type="varchar(32)"><constraints nullable="false"/></column>
+            <column name="platform_user_id" type="varchar(255)"><constraints nullable="false"/></column>
+            <column name="timezone" type="varchar(64)"><constraints nullable="false"/></column>
+            <column name="created_at" type="timestamptz"><constraints nullable="false"/></column>
+        </createTable>
+
+        <addUniqueConstraint tableName="calendar_subscriptions" columnNames="platform, platform_user_id, team"
+                             constraintName="uq_calendar_subscriptions_owner_team"/>
+
+        <createTable tableName="calendar_events">
+            <column name="id" type="uuid"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="team" type="varchar(3)">
+                <constraints nullable="false" foreignKeyName="fk_calendar_events_team" references="calendar_schedules(team)"/>
+            </column>
+            <column name="external_id" type="varchar(512)"><constraints nullable="false"/></column>
+            <column name="opponent" type="varchar(255)"/>
+            <column name="starts_at" type="timestamptz"/>
+            <column name="match_date" type="date"/>
+            <column name="status" type="varchar(16)"><constraints nullable="false"/></column>
+        </createTable>
+
+        <addUniqueConstraint tableName="calendar_events" columnNames="team, external_id"
+                             constraintName="uq_calendar_events_team_uid"/>
+        <createIndex tableName="calendar_events" indexName="idx_calendar_events_team_start">
+            <column name="team"/>
+            <column name="starts_at"/>
+        </createIndex>
+
+        <rollback>
+            <dropTable tableName="calendar_events"/>
+            <dropTable tableName="calendar_subscriptions"/>
+            <dropTable tableName="calendar_schedules"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>
