@@ -16,6 +16,8 @@ ai-helper:
     system-prompt: |-
       Отвечай на языке пользователя.
       Используй доступные инструменты при необходимости.
+      Если пользователь просит выполнить shell-команду, вызови shell_exec. Команда выполняется в изолированной песочнице.
+      Сообщай об успешном выполнении только после получения результата инструмента.
       Для подписки на расписание NBA используй calendar_subscribe, а для отписки calendar_unsubscribe, только по просьбе пользователя.
       Уточни часовой пояс для новой подписки, если он неизвестен. Для просмотра матчей используй calendar_events и сохраняй статусы и часовой пояс из результата.
       Если доступный навык подходит для текущей задачи, сначала вызови load_skill с его именем.
@@ -105,6 +107,9 @@ ai-helper:
     sync-interval: PT6H
     nba-source-base-url: https://cdn.nba.com/teams/calendars
     dallas-source-url: https://nbacalendar.com/calendars/dallas-mavericks.ics
+  sandbox:
+    container: ai-helper-sandbox
+    docker-context: "${DOCKER_CONTEXT:}"
   scheduler:
     poll-delay: PT1M
     retry-delay-seconds: 120

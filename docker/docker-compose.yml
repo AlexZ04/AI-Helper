@@ -45,23 +45,28 @@ services:
 
   sandbox:
     build: ./sandbox
+    container_name: ai-helper-sandbox
     restart: unless-stopped
     init: true
     network_mode: none
     read_only: true
-    cap_drop: [ALL]
-    security_opt: [no-new-privileges:true]
-    cpus: 0.5
-    mem_limit: 256m
-    memswap_limit: 256m
-    pids_limit: 64
-    tmpfs:
-      - /workspace:rw,noexec,nosuid,nodev,size=32m,mode=0700,uid=10001,gid=10001
+    cap_drop: [ ALL ]
+    security_opt: [ no-new-privileges:true ]
+    cpus: 1.0
+    mem_limit: 512m
+    memswap_limit: 512m
+    pids_limit: 128
+    environment:
+      TMPDIR: /workspace/tmp
+      HOME: /workspace
+    volumes:
+      - shellbox_workspace:/workspace
     healthcheck:
-      test: test -w /workspace
+      test: ["CMD", "bash", "-c", "test -w /workspace && command -v bash >/dev/null && command -v jq >/dev/null && test -r /usr/local/bin/sandbox-run.py && mkdir -p /workspace/tmp"]
       interval: 5s
       timeout: 3s
       retries: 6
+      start_period: 5s
 
 networks:
   infrastructure:
@@ -71,3 +76,4 @@ networks:
 
 volumes:
   postgres_local_data:
+  shellbox_workspace:
