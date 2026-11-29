@@ -111,6 +111,14 @@ model_list:
     model_info:
       mode: image_generation
 
+  - model_name: whisper-turbo
+    litellm_params:
+      model: openai/openai/whisper-large-v3-turbo
+      api_base: https://openrouter.ai/api/v1
+      api_key: os.environ/LLM_PROVIDER_API_KEY
+    model_info:
+      mode: audio_transcription
+
   - model_name: memory-embedding
     litellm_params:
       model: openrouter/baai/bge-m3

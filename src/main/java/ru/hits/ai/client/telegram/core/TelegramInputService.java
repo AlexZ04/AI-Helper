@@ -8,6 +8,7 @@ import ru.hits.ai.application.models.litellm.ChatMessageRequest;
 import ru.hits.ai.application.utils.AgentMessageUtils;
 import ru.hits.ai.client.telegram.image.TelegramImageService;
 import ru.hits.ai.client.telegram.settings.TelegramMessages;
+import ru.hits.ai.client.telegram.voice.TelegramVoiceService;
 
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -16,8 +17,15 @@ import java.util.function.Consumer;
 @RequiredArgsConstructor
 public class TelegramInputService {
     private final TelegramImageService imageService;
+    private final TelegramVoiceService voiceService;
 
     public ChatMessageRequest read(Message message, Consumer<String> progress) {
+        var voice = message.voice();
+        if (voice != null) {
+            progress.accept(TelegramMessages.VOICE_TRANSCRIBING);
+            return AgentMessageUtils.createMessage(MessageRole.USER.toApiValue(), voiceService.transcribeVoice(voice));
+        }
+
         if (imageService.supports(message)) {
             progress.accept("Получаю изображение");
             try {

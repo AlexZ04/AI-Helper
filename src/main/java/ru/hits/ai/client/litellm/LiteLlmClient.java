@@ -3,15 +3,22 @@ package ru.hits.ai.client.litellm;
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.http.MediaTypeFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.http.converter.HttpMessageConversionException;
 import org.springframework.stereotype.Component;
+import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 import ru.hits.ai.application.models.litellm.*;
+import tools.jackson.databind.JsonNode;
 
 import java.net.http.HttpClient;
 import java.time.Duration;
@@ -39,6 +46,9 @@ public class LiteLlmClient {
 
     @Value("${ai-helper.litellm.embeddings-path}")
     private String embeddingsPath;
+
+    @Value("${ai-helper.litellm.transcriptions-path}")
+    private String transcriptionsPath;
 
     private RestClient restClient;
     private RestClient tokenCounterClient;
@@ -91,6 +101,33 @@ public class LiteLlmClient {
             log.warn("LiteLLM не вернул ответ для модели {}: {}", modelAlias, reason);
             return Optional.empty();
         }
+    }
+
+    public Optional<String> transcribeAudio(String model, byte[] audio, String filename) {
+        var fileHeaders = new HttpHeaders();
+        fileHeaders.setContentDisposition(ContentDisposition.formData()
+                .name("file")
+                .filename(filename)
+                .build());
+        fileHeaders.setContentType(MediaTypeFactory.getMediaType(filename).orElse(MediaType.APPLICATION_OCTET_STREAM));
+
+        var form = new LinkedMultiValueMap<String, Object>();
+        form.add("model", model);
+        form.add("file", new HttpEntity<>(new ByteArrayResource(audio), fileHeaders));
+
+        JsonNode response = restClient.post()
+                .uri(transcriptionsPath)
+                .contentType(MediaType.MULTIPART_FORM_DATA)
+                .body(form)
+                .retrieve()
+                .body(JsonNode.class);
+
+        return Optional.ofNullable(response)
+                .map(body -> body.path("text"))
+                .filter(JsonNode::isString)
+                .map(JsonNode::asString)
+                .map(String::strip)
+                .filter(text -> !text.isEmpty());
     }
 
     public Optional<Integer> countInputTokens(String modelAlias, List<ChatMessageRequest> messages, List<ChatToolDefinition> tools) {

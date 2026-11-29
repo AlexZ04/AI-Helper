@@ -9,7 +9,15 @@ public class TelegramMessages {
     public final String ACCESS_KEY_REQUIRED = "Для начала взаимодействия отправь ключ агента следующим сообщением.";
     public final String INVALID_KEY = "Ключ неверный! Для продолжения взаимодействия введите ключ агента";
     public final String TOO_MANY_ATTEMPTS = "Слишком много попыток. Попробуйте позже.";
-    public final String AGENT_TEXT_REQUIRED = "Отправь текст, фото или изображение PNG/JPEG. К изображению можно добавить вопрос в подписи.";
+    public final String AGENT_TEXT_REQUIRED = "Отправь текст, голосовое сообщение или изображение PNG/JPEG. К изображению можно добавить вопрос в подписи.";
+    public final String VOICE_TRANSCRIBING = "Расшифровываю голосовое сообщение";
+    public final String VOICE_TOO_LONG = "Голосовое сообщение слишком длинное. Максимум — %d с.";
+    public final String VOICE_TOO_LARGE = "Голосовое сообщение слишком большое.";
+    public final String VOICE_EMPTY = "Не удалось распознать речь. Запиши сообщение заново или отправь текст.";
+    public final String VOICE_FORMAT_UNSUPPORTED = "Формат голосового сообщения не поддерживается.";
+    public final String VOICE_DOWNLOAD_FAILED = "Не удалось загрузить голосовое сообщение.";
+    public final String VOICE_DOWNLOAD_INTERRUPTED = "Загрузка голосового сообщения прервана.";
+    public final String VOICE_TRANSCRIPTION_FAILED = "Не удалось расшифровать голосовое сообщение. Попробуй позже или отправь текст.";
     public final String AGENT_UNAVAILABLE = "Не удалось получить ответ агента. Попробуй ещё раз позже.";
     public final String MODEL_PAYMENT_REQUIRED =
             "Модель недоступна из-за ограничений оплаты. Проверь баланс OpenRouter или лимит API-ключа.";
