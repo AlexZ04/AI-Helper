@@ -12,7 +12,7 @@ import ru.hits.ai.application.models.memory.MemoryItem;
 import ru.hits.ai.application.models.memory.MemoryResult;
 import ru.hits.ai.domain.entity.memory.Memory;
 import ru.hits.ai.domain.repository.MemoryRepository;
-import ru.hits.ai.infrastructure.litellm.LiteLlmClient;
+import ru.hits.ai.client.litellm.LiteLlmClient;
 
 import java.time.Instant;
 import java.util.List;

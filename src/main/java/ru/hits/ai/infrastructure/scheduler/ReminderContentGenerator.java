@@ -11,7 +11,7 @@ import ru.hits.ai.application.service.session.ContextTokenEstimator;
 import ru.hits.ai.application.utils.AgentMessageUtils;
 import ru.hits.ai.application.utils.TextUtility;
 import ru.hits.ai.domain.entity.scheduler.ScheduledEvent;
-import ru.hits.ai.infrastructure.litellm.LiteLlmClient;
+import ru.hits.ai.client.litellm.LiteLlmClient;
 
 import java.util.List;
 import java.util.Optional;

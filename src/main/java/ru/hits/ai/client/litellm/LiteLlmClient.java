@@ -1,4 +1,4 @@
-package ru.hits.ai.infrastructure.litellm;
+package ru.hits.ai.client.litellm;
 
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;

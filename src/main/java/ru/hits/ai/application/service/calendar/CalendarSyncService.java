@@ -5,7 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import ru.hits.ai.application.enums.NbaTeam;
-import ru.hits.ai.infrastructure.calendar.NbaCalendarSourceClient;
+import ru.hits.ai.client.calendar.NbaCalendarSourceClient;
 
 import java.io.IOException;
 import java.time.Duration;

@@ -9,7 +9,7 @@ import ru.hits.ai.application.models.session.SummaryPrompt;
 import ru.hits.ai.application.utils.ContextUtils;
 import ru.hits.ai.domain.entity.session.ContextCompaction;
 import ru.hits.ai.domain.entity.session.SessionMessage;
-import ru.hits.ai.infrastructure.litellm.LiteLlmClient;
+import ru.hits.ai.client.litellm.LiteLlmClient;
 import tools.jackson.databind.ObjectMapper;
 
 import java.time.Instant;

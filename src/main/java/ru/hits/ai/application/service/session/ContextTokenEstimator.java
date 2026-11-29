@@ -5,7 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import ru.hits.ai.application.models.litellm.ChatMessageRequest;
 import ru.hits.ai.application.models.litellm.ChatToolDefinition;
-import ru.hits.ai.infrastructure.litellm.LiteLlmClient;
+import ru.hits.ai.client.litellm.LiteLlmClient;
 import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
