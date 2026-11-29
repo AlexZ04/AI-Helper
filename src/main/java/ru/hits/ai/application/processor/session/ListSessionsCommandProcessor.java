@@ -1,6 +1,7 @@
 package ru.hits.ai.application.processor.session;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import ru.hits.ai.application.enums.AgentCommands;
 import ru.hits.ai.application.enums.SessionPlatform;
@@ -11,29 +12,39 @@ import ru.hits.ai.application.utils.SessionDisplayUtils;
 import ru.hits.ai.domain.entity.session.Session;
 import ru.hits.ai.client.telegram.settings.TelegramMessages;
 
-import java.util.List;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 @Service
 @RequiredArgsConstructor
 public class ListSessionsCommandProcessor implements AgentCommandProcessor {
 
-    private static final int SESSION_LIMIT = 5;
+    private static final int PAGE_SIZE = 10;
+    private static final Pattern PAGE_NUMBER = Pattern.compile("[1-9][0-9]{0,7}");
 
     private final SessionService sessionService;
 
     @Override
     public AgentCommandResult process(SessionPlatform platform, String platformUserId, String arguments) {
-        List<Session> sessions = sessionService.findRecentSessions(SESSION_LIMIT);
+        String requestedPage = arguments.strip();
+        if (!requestedPage.isEmpty() && !PAGE_NUMBER.matcher(requestedPage).matches()) {
+            return new AgentCommandResult(TelegramMessages.SESSIONS_PAGE_USAGE);
+        }
+
+        int pageNumber = requestedPage.isEmpty() ? 1 : Integer.parseInt(requestedPage);
+        Slice<Session> sessions = sessionService.findSessionsByRecentActivity(pageNumber - 1, PAGE_SIZE);
         if (sessions.isEmpty()) {
-            return new AgentCommandResult(TelegramMessages.NO_SESSIONS);
+            return new AgentCommandResult(pageNumber == 1
+                    ? TelegramMessages.NO_SESSIONS : TelegramMessages.SESSIONS_PAGE_NOT_FOUND);
         }
 
         UUID activeSessionId = sessionService.findActiveSession(platform, platformUserId)
                 .map(Session::getId)
                 .orElse(null);
 
-        return SessionDisplayUtils.prepareSessionSelection(TelegramMessages.RECENT_SESSIONS_HEADER, sessions, activeSessionId, null);
+        String nextPageCommand = sessions.hasNext() ? command().getValue() + " " + (pageNumber + 1) : null;
+        return SessionDisplayUtils.prepareSessionSelection(TelegramMessages.SESSIONS_PAGE_HEADER.formatted(pageNumber),
+                sessions.getContent(), activeSessionId, nextPageCommand);
     }
 
     @Override

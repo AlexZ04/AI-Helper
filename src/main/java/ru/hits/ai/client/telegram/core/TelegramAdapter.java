@@ -121,6 +121,7 @@ public class TelegramAdapter {
     private boolean isCommandCallback(String data) {
         String changeModel = AgentCommands.CHANGE_MODEL.getValue();
         return data.startsWith(AgentCommands.SWITCH_SESSION.getValue() + " ")
+                || data.startsWith(AgentCommands.LIST_SESSIONS.getValue() + " ")
                 || data.equals(changeModel)
                 || data.startsWith(changeModel + " ");
     }

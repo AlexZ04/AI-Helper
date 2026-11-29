@@ -14,7 +14,6 @@ import ru.hits.ai.domain.repository.ActiveSessionRepository;
 import ru.hits.ai.domain.repository.SessionRepository;
 
 import java.time.Instant;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -51,8 +50,8 @@ public class SessionService {
     }
 
     @Transactional(readOnly = true)
-    public List<Session> findRecentSessions(int limit) {
-        return sessionRepository.findAllByOrderByUpdatedAtDescIdAsc(PageRequest.ofSize(limit));
+    public Slice<Session> findSessionsByRecentActivity(int pageNumber, int pageSize) {
+        return sessionRepository.findAllByOrderByUpdatedAtDescIdAsc(PageRequest.of(pageNumber, pageSize));
     }
 
     @Transactional(readOnly = true)

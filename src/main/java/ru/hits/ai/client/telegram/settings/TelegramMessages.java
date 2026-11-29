@@ -30,7 +30,9 @@ public class TelegramMessages {
     public final String UNKNOWN_COMMAND = "Неизвестная команда.";
     public final String NEW_SESSION_CREATED = "Новая сессия создана";
     public final String NO_SESSIONS = "Сессий пока нет. Чтобы создать диалог, отправьте сообщение или /new_session";
-    public final String RECENT_SESSIONS_HEADER = "Последние сессии";
+    public final String SESSIONS_PAGE_HEADER = "Сессии · страница %d";
+    public final String SESSIONS_PAGE_USAGE = "Укажи положительный номер страницы, например /sessions 2.";
+    public final String SESSIONS_PAGE_NOT_FOUND = "На этой странице нет сессий. Вернись к началу через /sessions.";
     public final String CURRENT_SESSION_MARKER = " (текущая)";
     public final String CURRENT_SESSION_DETAILS = "Текущая сессия\n%s";
     public final String NO_ACTIVE_SESSION = "Активной сессии пока нет. Отправьте сообщение, /new_session или выберите диалог через /sessions.";
