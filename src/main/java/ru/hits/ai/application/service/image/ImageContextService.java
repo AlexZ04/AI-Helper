@@ -24,11 +24,6 @@ public class ImageContextService {
         return new SessionHistory(model, history.getCompaction(), history.getLastSequenceNumber(), history.getMessages());
     }
 
-    public String processingStatus(List<ChatMessageRequest> messages) {
-        return messages.stream().anyMatch(ImageMessageUtils::hasImages)
-                ? "Анализирую изображение и готовлю ответ" : "Готовлю ответ";
-    }
-
     public int estimateRequestTokens(List<ChatMessageRequest> messages, List<ChatToolDefinition> tools) {
         long bytes = mapper.writeValueAsBytes(tools).length;
         long imageTokens = 0;

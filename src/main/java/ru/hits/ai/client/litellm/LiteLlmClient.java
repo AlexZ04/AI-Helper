@@ -8,7 +8,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.http.converter.HttpMessageConversionException;
 import org.springframework.stereotype.Component;
-import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
@@ -18,6 +17,7 @@ import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.IntConsumer;
 
 @Slf4j
 @Component
@@ -64,13 +64,13 @@ public class LiteLlmClient {
     }
 
     public Optional<ChatMessageResponse> request(String modelAlias, List<ChatMessageRequest> messages,
-                                                 List<ChatToolDefinition> tools, int outputTokens, int estimatedInputTokens) {
-        return request(modelAlias, messages, tools, outputTokens, estimatedInputTokens, true);
+                                                 List<ChatToolDefinition> tools, int outputTokens) {
+        return request(modelAlias, messages, tools, outputTokens, true, status -> {});
     }
 
     public Optional<ChatMessageResponse> request(String modelAlias, List<ChatMessageRequest> messages,
-                                                 List<ChatToolDefinition> tools, int outputTokens, int estimatedInputTokens,
-                                                 boolean toolCallsAllowed) {
+                                                 List<ChatToolDefinition> tools, int outputTokens,
+                                                 boolean toolCallsAllowed, IntConsumer onHttpError) {
         String toolChoice = toolCallsAllowed || tools.isEmpty() ? null : NO_TOOL_CALLS;
         ChatCompletionRequestBody request = new ChatCompletionRequestBody(modelAlias, messages, outputTokens, tools, toolChoice);
 
@@ -82,9 +82,12 @@ public class LiteLlmClient {
             ChatMessageResponse response = extractMessage(reply.getBody());
             return Optional.of(response);
         } catch (RestClientException | HttpMessageConversionException failure) {
-            String reason = failure instanceof RestClientResponseException responseError
-                    ? "HTTP " + responseError.getStatusCode().value()
-                    : failure.getClass().getSimpleName();
+            String reason = failure.getClass().getSimpleName();
+            if (failure instanceof RestClientResponseException responseError) {
+                int status = responseError.getStatusCode().value();
+                onHttpError.accept(status);
+                reason = "HTTP " + status;
+            }
             log.warn("LiteLLM не вернул ответ для модели {}: {}", modelAlias, reason);
             return Optional.empty();
         }

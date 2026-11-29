@@ -11,6 +11,8 @@ public class TelegramMessages {
     public final String TOO_MANY_ATTEMPTS = "Слишком много попыток. Попробуйте позже.";
     public final String AGENT_TEXT_REQUIRED = "Отправь текст, фото или изображение PNG/JPEG. К изображению можно добавить вопрос в подписи.";
     public final String AGENT_UNAVAILABLE = "Не удалось получить ответ агента. Попробуй ещё раз позже.";
+    public final String MODEL_PAYMENT_REQUIRED =
+            "Модель недоступна из-за ограничений оплаты. Проверь баланс OpenRouter или лимит API-ключа.";
     public final String AGENT_EMPTY_ANSWER = "Модель остановилась на этапе подготовки ответа и вернула пустой текст.";
     public final String AGENT_FINAL_ANSWER_UNAVAILABLE =
             "Агент дошёл до обработки результатов инструментов, но итоговый ответ модели получить не удалось.";

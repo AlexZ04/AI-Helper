@@ -2,6 +2,7 @@ package ru.hits.ai.application.models.tool;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import lombok.Setter;
 import ru.hits.ai.application.enums.SessionPlatform;
 import ru.hits.ai.application.models.memory.MemoryResult;
 
@@ -37,7 +38,11 @@ public class ToolExecutionContext {
     @Getter
     private boolean memoryChanged;
 
-    @lombok.Setter
+    @Getter
+    @Setter
+    private boolean modelPaymentRequired;
+
+    @Setter
     private Consumer<String> progressListener = status -> {};
 
     public void reportProgress(String status) {

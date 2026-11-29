@@ -89,6 +89,15 @@ public class Agent {
                 .map(ChatMessageRequest::getContent)
                 .filter(StringUtils::hasText);
         List<String> notifications = new ArrayList<>();
+
+        if (toolContext.isModelPaymentRequired()) {
+            if (answer.isPresent()) {
+                notifications.add(TelegramMessages.MODEL_PAYMENT_REQUIRED);
+            } else {
+                answer = Optional.of(TelegramMessages.MODEL_PAYMENT_REQUIRED);
+            }
+        }
+
         if (toolContext.isMemoryChanged()) {
             notifications.add(TelegramMessages.MEMORY_UPDATED_NOTICE);
         }
@@ -112,7 +121,7 @@ public class Agent {
             List<ChatToolCall> toolCalls = response.getToolCalls();
             if (!toolCallsAllowed || toolCalls == null || toolCalls.isEmpty()
                     || toolCalls.stream().anyMatch(call -> call == null || !StringUtils.hasText(call.getId()))) {
-                messages.add(resolveFinalAnswer(context, messages, tools, response));
+                resolveFinalAnswer(context, messages, tools, response).ifPresent(messages::add);
                 break;
             }
 
@@ -128,7 +137,7 @@ public class Agent {
         return List.copyOf(messages);
     }
 
-    private ChatMessageRequest resolveFinalAnswer(SessionContext context, List<ChatMessageRequest> messages,
+    private Optional<ChatMessageRequest> resolveFinalAnswer(SessionContext context, List<ChatMessageRequest> messages,
                                                  List<ChatToolDefinition> tools, ChatMessageResponse response) {
         if (!StringUtils.hasText(response.getContent())) {
             List<ChatMessageRequest> retry = new ArrayList<>(messages);
@@ -138,12 +147,13 @@ public class Agent {
         }
 
         if (response == null || !StringUtils.hasText(response.getContent())) {
-            return unavailableFinalAnswer(messages);
+            return context.getToolContext().isModelPaymentRequired()
+                    ? Optional.empty() : Optional.of(unavailableFinalAnswer(messages));
         }
         if (response.getToolCalls() != null && !response.getToolCalls().isEmpty()) {
-            return AgentMessageUtils.createMessage(MessageRole.ASSISTANT.toApiValue(), response.getContent());
+            return Optional.of(AgentMessageUtils.createMessage(MessageRole.ASSISTANT.toApiValue(), response.getContent()));
         }
-        return finishAnswer(context, messages, tools, response);
+        return Optional.of(finishAnswer(context, messages, tools, response));
     }
 
     private ChatMessageRequest unavailableFinalAnswer(List<ChatMessageRequest> messages) {

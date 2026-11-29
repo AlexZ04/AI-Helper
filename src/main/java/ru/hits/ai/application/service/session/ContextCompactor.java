@@ -72,7 +72,7 @@ public class ContextCompactor {
     }
 
     private Optional<String> requestSummary(String model, int outputTokens, SummaryPrompt prompt) {
-        return liteLlmClient.request(model, prompt.getMessages(), List.of(), outputTokens, prompt.getInputTokens())
+        return liteLlmClient.request(model, prompt.getMessages(), List.of(), outputTokens)
                 .filter(response -> response.getToolCalls() == null || response.getToolCalls().isEmpty())
                 .map(ChatMessageResponse::getContent)
                 .filter(StringUtils::hasText);

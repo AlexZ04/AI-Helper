@@ -3,8 +3,9 @@ package ru.hits.ai.application.service.session;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import ru.hits.ai.application.enums.MessageRole;
+import ru.hits.ai.application.enums.AiModel;
 import ru.hits.ai.application.event.SessionContextCheckRequested;
 import ru.hits.ai.application.models.litellm.ChatMessageRequest;
 import ru.hits.ai.application.models.litellm.ChatMessageResponse;
@@ -13,14 +14,14 @@ import ru.hits.ai.application.models.session.FittedContext;
 import ru.hits.ai.application.models.session.SessionContext;
 import ru.hits.ai.application.models.session.SessionHistory;
 import ru.hits.ai.application.models.tool.ToolExecutionContext;
-import ru.hits.ai.application.service.skill.SkillManagerService;
 import ru.hits.ai.application.service.image.ImageContextService;
-import ru.hits.ai.application.utils.AgentMessageUtils;
+import ru.hits.ai.application.service.skill.SkillManagerService;
 import ru.hits.ai.application.utils.ContextUtils;
+import ru.hits.ai.application.utils.image.ImageMessageUtils;
+import ru.hits.ai.client.litellm.LiteLlmClient;
 import ru.hits.ai.domain.entity.session.ContextCompaction;
 import ru.hits.ai.domain.entity.session.SessionMessage;
 import ru.hits.ai.domain.repository.ContextCompactionRepository;
-import ru.hits.ai.client.litellm.LiteLlmClient;
 import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
@@ -66,7 +67,7 @@ public class ContextService {
 
         ContextCompaction checkpoint = resolveLatestCompaction(context);
         String model = history.getModelAlias();
-        String requestSystemPrompt = buildSystemPrompt(context.getToolContext().getActiveSkills());
+        String requestSystemPrompt = buildSystemPrompt(model, context.getToolContext().getActiveSkills());
         FittedContext prepared = fitContext(context.getSessionId(), history, checkpoint, currentTurn, tools, true,
                 requestSystemPrompt);
         List<ChatMessageRequest> messages = prepared.getMessages();
@@ -84,8 +85,15 @@ public class ContextService {
                 return Optional.of(response);
             }
         }
-        context.getToolContext().reportProgress(imageContextService.processingStatus(messages));
-        return liteLlmClient.request(model, messages, tools, maxOutputTokens, tokens, toolCallsAllowed);
+        String progressStatus = messages.stream().anyMatch(ImageMessageUtils::hasImages)
+                ? "Анализирую изображение и готовлю ответ" : "Думаю";
+        context.getToolContext().reportProgress(progressStatus);
+
+        return liteLlmClient.request(model, messages, tools, maxOutputTokens, toolCallsAllowed, status -> {
+            if (status == HttpStatus.PAYMENT_REQUIRED.value()) {
+                context.getToolContext().setModelPaymentRequired(true);
+            }
+        });
     }
 
     public void checkAfterTurn(SessionContext context, List<ChatMessageRequest> generated, List<ChatToolDefinition> tools) {
@@ -93,7 +101,7 @@ public class ContextService {
         ContextCompaction checkpoint = resolveLatestCompaction(context);
 
         List<ChatMessageRequest> currentTurn = ContextUtils.buildCurrentTurn(context.getUserMessage(), generated);
-        List<ChatMessageRequest> messages = ContextUtils.buildChatPrompt(objectMapper, buildSystemPrompt(Map.of()), history.getModelAlias(),
+        List<ChatMessageRequest> messages = ContextUtils.buildChatPrompt(objectMapper, buildSystemPrompt(history.getModelAlias(), Map.of()), history.getModelAlias(),
                 remaining(history, checkpoint), checkpoint, currentTurn);
         if (estimator.reserveEstimateBySize(messages, tools) >= compactionThreshold(history.getModelAlias())) {
             eventPublisher.publishEvent(new SessionContextCheckRequested(context.getSessionId()));
@@ -102,7 +110,7 @@ public class ContextService {
 
     public void compactAfterTurn(UUID sessionId, List<ChatToolDefinition> tools) {
         SessionHistory history = imageContextService.prepareHistory(sessionHistoryService.loadHistoryForUpdate(sessionId), null);
-        fitContext(sessionId, history, history.getCompaction(), List.of(), tools, false, buildSystemPrompt(Map.of()));
+        fitContext(sessionId, history, history.getCompaction(), List.of(), tools, false, buildSystemPrompt(history.getModelAlias(), Map.of()));
     }
 
     private FittedContext fitContext(UUID sessionId, SessionHistory sessionHistory,
@@ -148,14 +156,16 @@ public class ContextService {
         return new FittedContext(messages, tokens);
     }
 
-    private String buildSystemPrompt(Map<String, String> activeSkills) {
+    private String buildSystemPrompt(String modelAlias, Map<String, String> activeSkills) {
+        String modelName = AiModel.findByAlias(modelAlias).map(AiModel::getLabel).orElse(modelAlias);
+        var prompt = new StringBuilder(systemPrompt)
+                .append("\n\nМодель, выбранная для текущего запроса — ").append(modelName).append('.');
         var catalog = skillManagerService.getSkills();
         if (catalog.isEmpty()) {
-            return systemPrompt;
+            return prompt.toString();
         }
 
-        var prompt = new StringBuilder(systemPrompt)
-                .append("\n\nДоступные навыки (имя и описание):\n")
+        prompt.append("\n\nДоступные навыки (имя и описание):\n")
                 .append(objectMapper.writeValueAsString(catalog));
         activeSkills.forEach((name, content) -> prompt.append("\n\nАктивированный навык ").append(name)
                 .append("\n").append(content));
@@ -181,7 +191,7 @@ public class ContextService {
         if (tokens > inputBudget(model)) {
             return Optional.empty();
         }
-        return liteLlmClient.request(model, messages, List.of(), maxOutputTokens, tokens);
+        return liteLlmClient.request(model, messages, List.of(), maxOutputTokens);
     }
 
     private int inputBudget(String model) {

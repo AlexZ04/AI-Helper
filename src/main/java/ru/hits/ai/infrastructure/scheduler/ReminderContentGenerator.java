@@ -7,7 +7,6 @@ import org.springframework.util.StringUtils;
 import ru.hits.ai.application.enums.MessageRole;
 import ru.hits.ai.application.enums.ReminderContentType;
 import ru.hits.ai.application.models.litellm.ChatMessageResponse;
-import ru.hits.ai.application.service.session.ContextTokenEstimator;
 import ru.hits.ai.application.utils.AgentMessageUtils;
 import ru.hits.ai.application.utils.TextUtility;
 import ru.hits.ai.domain.entity.scheduler.ScheduledEvent;
@@ -23,7 +22,6 @@ public class ReminderContentGenerator {
     private static final int GENERATED_TEXT_LIMIT = 2500;
 
     private final LiteLlmClient client;
-    private final ContextTokenEstimator tokenEstimator;
 
     @Value("${ai-helper.scheduler.content-model}")
     private String model;
@@ -42,9 +40,8 @@ public class ReminderContentGenerator {
         var messages = List.of(
                 AgentMessageUtils.createMessage(MessageRole.SYSTEM.toApiValue(), systemPrompt),
                 AgentMessageUtils.createMessage(MessageRole.USER.toApiValue(), event.getPrompt()));
-        int inputTokens = tokenEstimator.estimateContextTokens(model, messages, List.of());
 
-        return client.request(model, messages, List.of(), maxOutputTokens, inputTokens)
+        return client.request(model, messages, List.of(), maxOutputTokens)
                 .map(ChatMessageResponse::getContent)
                 .filter(StringUtils::hasText)
                 .map(text -> TextUtility.limitText(text.strip(), GENERATED_TEXT_LIMIT, "…"))
