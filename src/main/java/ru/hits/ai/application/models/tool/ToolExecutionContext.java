@@ -30,8 +30,24 @@ public class ToolExecutionContext {
 
     private final Map<String, String> activeSkills = new LinkedHashMap<>();
 
+    private final Set<String> pendingProjectInstructions = new HashSet<>();
+    private final Set<String> reviewedProjectInstructions = new HashSet<>();
+
     @Getter
     private boolean memoryChanged;
+
+    public boolean hasReviewedProjectInstructions(String instructions) {
+        return reviewedProjectInstructions.contains(instructions);
+    }
+
+    public void registerProjectInstructions(String instructions) {
+        pendingProjectInstructions.add(instructions);
+    }
+
+    public void finishToolRound() {
+        reviewedProjectInstructions.addAll(pendingProjectInstructions);
+        pendingProjectInstructions.clear();
+    }
 
     public ToolExecutionContext(UUID sessionId) {
         this(sessionId, null, null);

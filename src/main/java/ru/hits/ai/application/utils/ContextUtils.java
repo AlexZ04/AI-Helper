@@ -6,6 +6,7 @@ import ru.hits.ai.application.enums.AiModel;
 import ru.hits.ai.application.enums.MessageRole;
 import ru.hits.ai.application.models.litellm.ChatMessageRequest;
 import ru.hits.ai.application.models.litellm.ChatToolCall;
+import ru.hits.ai.application.service.tool.AgentInstructionsService;
 import ru.hits.ai.domain.entity.session.ContextCompaction;
 import ru.hits.ai.domain.entity.session.SessionMessage;
 import tools.jackson.core.type.TypeReference;
@@ -35,6 +36,7 @@ public class ContextUtils {
     public List<ChatMessageRequest> omitLargeToolResults(List<ChatMessageRequest> messages) {
         return messages.stream().map(message -> {
             if (!MessageRole.TOOL.toApiValue().equals(message.getRole()) || message.getContent() == null
+                    || message.getContent().startsWith(AgentInstructionsService.INSTRUCTIONS_HEADER)
                     || message.getContent().length() <= TOOL_RESULT_OMITTED.length()) {
                 return message;
             }

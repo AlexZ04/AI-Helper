@@ -28,6 +28,7 @@ public class ToolExecutorService {
 
     private final List<Tool> tools;
     private final ObjectMapper objectMapper;
+    private final AgentInstructionsService agentInstructionsService;
 
     private Map<String, Tool> toolsByName;
     @Getter
@@ -65,6 +66,7 @@ public class ToolExecutorService {
             return "Аргументы инструмента должны быть объектом JSON.";
         }
 
-        return tool.execute(arguments, context);
+        return agentInstructionsService.checkBeforeToolExecution(tool.getName(), arguments, context)
+                .orElseGet(() -> tool.execute(arguments, context));
     }
 }

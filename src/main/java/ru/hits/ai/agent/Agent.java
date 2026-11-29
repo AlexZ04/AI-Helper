@@ -112,6 +112,7 @@ public class Agent {
                 toolResult.setToolCallId(toolCall.getId());
                 messages.add(toolResult);
             }
+            context.getToolContext().finishToolRound();
         }
 
         return List.copyOf(messages);

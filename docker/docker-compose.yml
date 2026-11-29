@@ -61,6 +61,7 @@ services:
       HOME: /workspace
     volumes:
       - shellbox_workspace:/workspace
+      - "./sandbox/workspace/AGENTS.md:/workspace/AGENTS.md:ro"
     healthcheck:
       test: ["CMD", "bash", "-c", "test -w /workspace && command -v bash >/dev/null && command -v jq >/dev/null && test -r /usr/local/bin/sandbox-run.py && mkdir -p /workspace/tmp"]
       interval: 5s

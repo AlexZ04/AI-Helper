@@ -9,6 +9,7 @@ import sys
 WORKSPACE = Path("/workspace")
 MAX_READ_BYTES = 256 * 1024
 MAX_WRITE_BYTES = 1024 * 1024
+MAX_PROJECT_INSTRUCTION_BYTES = 32 * 1024
 
 def die(msg: str, code: int = 1):
     sys.stderr.write("ERROR: " + msg + "\n")
@@ -57,6 +58,41 @@ def op_read_file(req):
         + (f"truncated: true (showing {limit} bytes)\n" if size > limit else "")
     )
     sys.stdout.write(header + "--- content ---\n" + text)
+
+def op_project_instructions(req):
+    target = resolve(req["path"])
+    directory = target if target.is_dir() else target.parent
+    relative = directory.relative_to(WORKSPACE)
+    instructions = []
+    remaining = MAX_PROJECT_INSTRUCTION_BYTES
+
+    for ancestor in (*reversed(relative.parents), relative):
+        file = WORKSPACE / ancestor / "AGENTS.md"
+        if file.is_symlink():
+            die("AGENTS.md must not be a symbolic link: " + file.relative_to(WORKSPACE).as_posix())
+        if not file.exists():
+            continue
+        if not file.is_file():
+            die("AGENTS.md must be a regular file: " + file.relative_to(WORKSPACE).as_posix())
+
+        path = file.relative_to(WORKSPACE).as_posix()
+        try:
+            with file.open("rb") as stream:
+                content = stream.read(remaining + 1)
+            if len(content) > remaining:
+                die("AGENTS.md exceeds the combined 32 KiB limit: " + path)
+            remaining -= len(content)
+            text = content.decode("utf-8-sig")
+        except (OSError, UnicodeError):
+            die("cannot read AGENTS.md as UTF-8: " + path)
+
+        if text.strip():
+            instructions.append({"path": path, "content": text})
+
+    sys.stdout.write(json.dumps({
+        "directory": relative.as_posix(),
+        "instructions": instructions,
+    }, ensure_ascii=False, separators=(",", ":")))
 
 def op_write_file(req):
     target = resolve(req["path"])
@@ -155,6 +191,7 @@ def op_delete_path(req):
 OPS = {
     "exec": op_exec,
     "read_file": op_read_file,
+    "project_instructions": op_project_instructions,
     "write_file": op_write_file,
     "list_dir": op_list_dir,
     "stat": op_stat,
