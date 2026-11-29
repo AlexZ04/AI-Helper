@@ -10,6 +10,8 @@ import ru.hits.ai.agent.tool.Tool;
 import ru.hits.ai.application.models.tool.ToolExecutionContext;
 import tools.jackson.databind.JsonNode;
 
+import java.net.URI;
+import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
@@ -63,14 +65,13 @@ public class WebSearchTool implements Tool {
             String encodedQuery = URLEncoder.encode(query, StandardCharsets.UTF_8);
             String url = SEARCH_URL + "?q=" + encodedQuery;
 
-            // Выполняем запрос с User-Agent, чтобы имитировать браузер
-            Document doc = Jsoup.connect(url)
-                    .userAgent(USER_AGENT)
-                    .timeout(10000) // Таймаут 10 секунд
-                    .get();
+            var response = Jsoup.connect(url).userAgent(USER_AGENT).timeout(10000).execute();
+            Document doc = response.parse();
+            if (response.statusCode() == 202 || doc.selectFirst("#challenge-form, .anomaly-modal") != null) {
+                return "DuckDuckGo временно не отдал поисковую выдачу. Если известен сайт первоисточника, "
+                        + "открой его через web_fetch и проверь поиск на самом сайте.";
+            }
 
-            // Парсим результаты. Селекторы зависят от текущей верстки DuckDuckGo HTML.
-            // Если перестанет работать, нужно будет обновить CSS-селекторы.
             Elements results = doc.select(".result");
             if (results.isEmpty()) {
                 return "Поиск не дал результатов (возможно, изменилась верстка страницы или запрос заблокирован).";
@@ -87,9 +88,8 @@ public class WebSearchTool implements Tool {
 
                 if (titleLink != null) {
                     String title = titleLink.text();
-                    String href = titleLink.attr("href");
-
-
+                    String href = resolveResultUrl(titleLink.absUrl("href"));
+                    if (href.isEmpty()) continue;
 
                     sb.append(count + 1).append(". ").append(title).append("\n");
                     sb.append("   URL: ").append(href).append("\n");
@@ -109,6 +109,27 @@ public class WebSearchTool implements Tool {
 
         } catch (Exception e) {
             return "Ошибка при выполнении веб-поиска: " + e.getMessage();
+        }
+    }
+
+    private String resolveResultUrl(String url) {
+        try {
+            URI result = URI.create(url);
+            if ("html.duckduckgo.com".equalsIgnoreCase(result.getHost())
+                    || "duckduckgo.com".equalsIgnoreCase(result.getHost())) {
+                if ("/l/".equals(result.getPath()) && result.getRawQuery() != null) {
+                    for (String parameter : result.getRawQuery().split("&")) {
+                        if (parameter.startsWith("uddg=")) {
+                            result = URI.create(URLDecoder.decode(parameter.substring("uddg=".length()), StandardCharsets.UTF_8));
+                            break;
+                        }
+                    }
+                }
+            }
+            return result.getHost() != null && ("http".equalsIgnoreCase(result.getScheme())
+                    || "https".equalsIgnoreCase(result.getScheme())) ? result.toString() : "";
+        } catch (IllegalArgumentException failure) {
+            return "";
         }
     }
 }
