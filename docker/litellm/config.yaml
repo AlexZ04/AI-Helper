@@ -104,6 +104,13 @@ model_list:
       model: openrouter/deepseek/deepseek-v4.1-flash-1017
       api_key: os.environ/LLM_PROVIDER_API_KEY
 
+  - model_name: recraft-v4.1-flash-v2
+    litellm_params:
+      model: openrouter/recraft/recraft-v4.1-flash-v2
+      api_key: os.environ/LLM_PROVIDER_API_KEY
+    model_info:
+      mode: image_generation
+
   - model_name: memory-embedding
     litellm_params:
       model: openrouter/baai/bge-m3

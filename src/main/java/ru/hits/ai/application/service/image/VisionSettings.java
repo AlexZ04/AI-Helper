@@ -15,7 +15,7 @@ import java.util.Set;
 @ConfigurationProperties(prefix = "ai-helper.vision")
 public class VisionSettings {
     @NotBlank
-    private String model = "gpt-5-mini";
+    private String model;
     private Set<String> supportedModels = Set.of("gpt-5-mini", "gpt-5-nano", "claude-haiku", "claude-sonnet", "gemini-pro");
     @Min(1)
     private int estimatedTokensPerImage = 8192;

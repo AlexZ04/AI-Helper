@@ -8,10 +8,9 @@ import ru.hits.ai.agent.Agent;
 import ru.hits.ai.application.enums.SessionPlatform;
 import ru.hits.ai.application.models.agent.AgentResponse;
 import ru.hits.ai.application.service.session.SessionService;
+import ru.hits.ai.client.telegram.settings.TelegramMessages;
 
 import java.util.UUID;
-
-import static ru.hits.ai.client.telegram.settings.TelegramMessages.AGENT_UNAVAILABLE;
 
 @Slf4j
 @Service
@@ -35,12 +34,12 @@ public class TelegramMessageService {
             return;
         } catch (RuntimeException failure) {
             log.warn("Ошибка обработки запроса Telegram: {}", failure.getClass().getSimpleName());
-            client.sendMessage(chatId, AGENT_UNAVAILABLE);
+            client.sendMessage(chatId, TelegramMessages.AGENT_UNAVAILABLE);
             return;
         }
         response.getNotifications().forEach(notice -> client.sendMessage(chatId, notice));
         response.getText().ifPresentOrElse(
                 reply -> client.sendMarkdownMessage(chatId, reply),
-                () -> client.sendMessage(chatId, AGENT_UNAVAILABLE));
+                () -> client.sendMessage(chatId, TelegramMessages.AGENT_UNAVAILABLE));
     }
 }

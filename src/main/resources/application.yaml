@@ -143,8 +143,10 @@ ai-helper:
     max-result-limit: 10
     min-search-similarity: 0.55
     related-similarity: 0.85
+  image-generation:
+    model: recraft-v4.1-flash-v2
   vision:
-    model: ${VISION_MODEL:gpt-5-mini}
+    model: gpt-5-mini
     supported-models: ${VISION_SUPPORTED_MODELS:gpt-5-mini,gpt-5-nano,claude-haiku,claude-sonnet,gemini-pro}
     estimated-tokens-per-image: 8192
   litellm:
