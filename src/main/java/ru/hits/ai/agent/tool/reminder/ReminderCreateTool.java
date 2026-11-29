@@ -23,7 +23,7 @@ public class ReminderCreateTool implements Tool {
 
     @Override
     public String getDescription() {
-        return "Create a one-time or recurring Telegram reminder for the current user. Resolve relative time using get_current_time.";
+        return "Создаёт разовое или повторяющееся напоминание в Telegram для текущего пользователя. Чтобы вычислить относительное время, вызови get_current_time.";
     }
 
     @Override

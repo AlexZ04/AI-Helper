@@ -23,14 +23,14 @@ public class MemorySearchTool implements Tool {
 
     @Override
     public String getDescription() {
-        return "Find relevant long-term memories across sessions using semantic search. Returns IDs, content and similarity scores.";
+        return "Ищет по смыслу подходящие записи долговременной памяти из разных сессий. Возвращает идентификаторы, содержимое и оценки сходства.";
     }
 
     @Override
     public Map<String, Object> getParameters() {
         return support.objectSchema(Map.of(
-                "query", support.field("string", "Natural-language description of the information to find."),
-                "limit", support.field("integer", "Maximum number of matches to return.")
+                "query", support.field("string", "Описание искомой информации на естественном языке."),
+                "limit", support.field("integer", "Максимальное число совпадений.")
         ), "query");
     }
 

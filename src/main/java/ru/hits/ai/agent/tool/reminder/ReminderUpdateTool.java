@@ -23,7 +23,7 @@ public class ReminderUpdateTool implements Tool {
 
     @Override
     public String getDescription() {
-        return "Update fields of an existing active reminder owned by the current user. Look up the UUID before calling. Omit unchanged fields.";
+        return "Обновляет поля активного напоминания текущего пользователя. Перед вызовом найди UUID. Передавай только изменяемые поля.";
     }
 
     @Override

@@ -1,11 +1,11 @@
 ---
 name: code-review
-description: Reviews code changes for bugs, regressions, data consistency, and missing coverage. Use for diffs, pull requests, or requests to review code.
+description: Проверяет изменения на ошибки, регрессии, нарушения целостности данных и пробелы в покрытии тестами. Используй для разбора диффов, пул-реквестов и других запросов на ревью кода.
 ---
 
-# Code review
+# Ревью кода
 
-1. Start with the intended behavior and the diff or snippets the user supplied. Inspect call sites, related files, and tests when available through workspace tools.
-2. Trace changed behavior from its entry point. For changes spanning several files or involving persistence, read the [review checklist](references/review-checklist.md) with `read_skill_resource` and apply the relevant checks.
-3. Run focused checks if the current tools provide access to a sandbox with the files and dependencies.
-4. Before writing the review, load the [report template](assets/review-report.md) with `read_skill_resource`. Use it to present findings in severity order and record the checks you ran.
+1. Начни с ожидаемого поведения и диффа или фрагментов, которые прислал пользователь. Если инструменты дают доступ к проекту, проверь места вызова, связанные файлы и тесты.
+2. Проследи изменённое поведение от точки входа. Если изменения затрагивают несколько файлов или хранилище данных, прочитай [чек-лист ревью](references/review-checklist.md) через `read_skill_resource` и выполни подходящие проверки.
+3. Запусти целевые проверки, если доступны песочница, нужные файлы и зависимости.
+4. Перед ответом загрузи [шаблон отчёта](assets/review-report.md) через `read_skill_resource`. Перечисли замечания по убыванию серьёзности и укажи выполненные проверки.

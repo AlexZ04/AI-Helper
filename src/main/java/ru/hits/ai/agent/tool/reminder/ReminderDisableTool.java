@@ -23,12 +23,12 @@ public class ReminderDisableTool implements Tool {
 
     @Override
     public String getDescription() {
-        return "Disable an existing reminder owned by the current user. Look up the UUID before calling.";
+        return "Отключает существующее напоминание текущего пользователя. Перед вызовом найди UUID.";
     }
 
     @Override
     public Map<String, Object> getParameters() {
-        return ReminderToolSupportUtility.buildObjectSchema(Map.of("id", ReminderToolSupportUtility.buildFieldSchema("string", "Existing reminder UUID.")), "id");
+        return ReminderToolSupportUtility.buildObjectSchema(Map.of("id", ReminderToolSupportUtility.buildFieldSchema("string", "UUID существующего напоминания.")), "id");
     }
 
     @Override

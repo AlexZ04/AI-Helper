@@ -23,14 +23,14 @@ public class MemoryListTool implements Tool {
 
     @Override
     public String getDescription() {
-        return "List long-term memories by most recently updated, using zero-based pages. Use hasMore to decide whether to request the next page.";
+        return "Показывает записи долговременной памяти, начиная с недавно обновлённых. Нумерация страниц начинается с 0. Проверяй hasMore, чтобы узнать, есть ли следующая страница.";
     }
 
     @Override
     public Map<String, Object> getParameters() {
         return support.objectSchema(Map.of(
-                "page", support.field("integer", "Zero-based page number, defaults to 0."),
-                "limit", support.field("integer", "Maximum number of memories per page.")
+                "page", support.field("integer", "Номер страницы, начиная с 0. По умолчанию 0."),
+                "limit", support.field("integer", "Максимальное число записей на странице.")
         ));
     }
 

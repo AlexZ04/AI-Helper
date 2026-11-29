@@ -26,15 +26,15 @@ public class LoadSkillTool implements Tool {
 
     @Override
     public String getDescription() {
-        return "Load a skill from the available skills catalog into the current task context. "
-                + "Call this before applying the skill.";
+        return "Загружает навык из каталога в контекст текущей задачи. "
+                + "Вызови этот инструмент перед применением навыка.";
     }
 
     @Override
     public Map<String, Object> getParameters() {
         return Map.of("type", "object",
                 "properties", Map.of("name", Map.of("type", "string",
-                        "description", "Exact skill name from the available skills catalog.")),
+                        "description", "Точное имя навыка из каталога.")),
                 "required", List.of("name"),
                 "additionalProperties", false);
     }
@@ -43,24 +43,24 @@ public class LoadSkillTool implements Tool {
     public String execute(JsonNode arguments, ToolExecutionContext context) {
         JsonNode nameArgument = arguments.path("name");
         if (!nameArgument.isString() || nameArgument.asString().isBlank()) {
-            return "Provide the name of a skill from the catalog.";
+            return "Укажи имя навыка из каталога.";
         }
 
         String name = nameArgument.asString();
         if (context.getActiveSkills().containsKey(name)) {
-            return "Skill is already active for this task: " + name;
+            return "Навык уже загружен для текущей задачи: " + name;
         }
 
         try {
             var content = skillManagerService.loadSkill(name);
             if (content.isEmpty()) {
-                return "Skill is unavailable. Use the exact name from the catalog.";
+                return "Навык недоступен. Укажи точное имя из каталога.";
             }
             context.activateSkill(name, content.get());
-            return "Skill loaded for this task: " + name;
+            return "Навык загружен для текущей задачи: " + name;
         } catch (IOException failure) {
             log.warn("Не удалось прочитать навык {}: {}", name, failure.getClass().getSimpleName());
-            return "Could not read the skill.";
+            return "Не удалось прочитать навык.";
         }
     }
 }

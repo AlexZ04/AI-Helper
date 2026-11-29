@@ -24,14 +24,14 @@ public class MemorySaveTool implements Tool {
 
     @Override
     public String getDescription() {
-        return "Save a confirmed long-term fact. Search for related memories first. If the save reports POSSIBLE_CONFLICT, update a superseded fact, or explicitly allow a related but distinct fact.";
+        return "Сохраняет подтверждённый долгосрочный факт. Сначала поищи связанные записи. При статусе POSSIBLE_CONFLICT обнови устаревшую запись или явно разреши добавить связанный самостоятельный факт.";
     }
 
     @Override
     public Map<String, Object> getParameters() {
         return support.objectSchema(Map.of(
-                "content", support.field("string", "One confirmed long-term fact in the user's language."),
-                "allow_related", support.field("boolean", "Allow a distinct fact after reviewing possible conflicts.")
+                "content", support.field("string", "Один подтверждённый долгосрочный факт на языке пользователя."),
+                "allow_related", support.field("boolean", "Разрешить сохранение отдельного факта после проверки возможных конфликтов.")
         ), "content");
     }
 

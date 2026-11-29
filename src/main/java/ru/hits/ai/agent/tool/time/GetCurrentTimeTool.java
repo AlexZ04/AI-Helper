@@ -20,7 +20,7 @@ public class GetCurrentTimeTool implements Tool {
 
     @Override
     public String getDescription() {
-        return "Get the current local date and time with the UTC offset and time zone. Use for questions about the time now.";
+        return "Возвращает текущую местную дату и время, смещение относительно UTC и часовой пояс. Используй для вопросов о текущем времени.";
     }
 
     @Override

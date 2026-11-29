@@ -23,16 +23,16 @@ public class ReminderToolSupportUtility {
 
     public Map<String, Object> buildReminderFields() {
         return Map.of(
-                "title", buildFieldSchema("string", "Optional label."),
-                "schedule_type", buildFieldSchema("string", "ONCE, DAILY, WEEKLY or CRON. Defaults to ONCE."),
-                "content_type", buildFieldSchema("string", "TEXT, PROMPT or TEXT_AND_PROMPT. Defaults to TEXT."),
-                "scheduled_at", buildFieldSchema("string", "ONCE timestamp in ISO 8601 with UTC offset."),
-                "local_time", buildFieldSchema("string", "DAILY/WEEKLY local time as HH:mm."),
-                "day_of_week", buildFieldSchema("string", "WEEKLY day, MONDAY through SUNDAY."),
-                "cron_expression", buildFieldSchema("string", "CRON: six Spring cron fields, with 0 in the seconds field."),
-                "timezone", buildFieldSchema("string", "IANA time zone for recurring schedules, e.g. Asia/Tomsk."),
-                "text", buildFieldSchema("string", "Text for TEXT or TEXT_AND_PROMPT."),
-                "prompt", buildFieldSchema("string", "Generation instructions for PROMPT or TEXT_AND_PROMPT."));
+                "title", buildFieldSchema("string", "Необязательное название."),
+                "schedule_type", buildFieldSchema("string", "ONCE, DAILY, WEEKLY или CRON. По умолчанию ONCE."),
+                "content_type", buildFieldSchema("string", "TEXT, PROMPT или TEXT_AND_PROMPT. По умолчанию TEXT."),
+                "scheduled_at", buildFieldSchema("string", "Дата и время для ONCE в формате ISO 8601 со смещением относительно UTC."),
+                "local_time", buildFieldSchema("string", "Местное время для DAILY или WEEKLY в формате HH:mm."),
+                "day_of_week", buildFieldSchema("string", "День недели для WEEKLY, от MONDAY до SUNDAY."),
+                "cron_expression", buildFieldSchema("string", "Для CRON укажи выражение Spring из шести полей с 0 в поле секунд."),
+                "timezone", buildFieldSchema("string", "Часовой пояс IANA для повторяющихся напоминаний, например Asia/Tomsk."),
+                "text", buildFieldSchema("string", "Текст напоминания для TEXT или TEXT_AND_PROMPT."),
+                "prompt", buildFieldSchema("string", "Инструкции по генерации текста для PROMPT или TEXT_AND_PROMPT."));
     }
 
     public Map<String, Object> buildObjectSchema(Map<String, Object> fields, String... required) {
@@ -45,7 +45,7 @@ public class ReminderToolSupportUtility {
 
     public Map<String, Object> buildUpdateReminderFields() {
         Map<String, Object> result = new HashMap<>(buildReminderFields());
-        result.put("id", buildFieldSchema("string", "UUID of a reminder found with reminder_list or returned on creation."));
+        result.put("id", buildFieldSchema("string", "UUID напоминания из результата reminder_list или ответа при создании."));
         return result;
     }
 

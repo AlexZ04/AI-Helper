@@ -1,12 +1,12 @@
 ---
 name: example-skill
-description: Describe the recurring task and when the agent should use this skill.
+description: Опиши повторяющуюся задачу и укажи, когда агенту следует применять этот навык.
 ---
 
-# Skill title
+# Название навыка
 
-1. Identify the inputs the workflow needs.
-2. Describe the steps in the order the agent should follow.
-3. Specify the expected output and how to verify it.
+1. Перечисли необходимые входные данные.
+2. Опиши действия в порядке, в котором агент должен их выполнить.
+3. Укажи ожидаемый результат и способ его проверки.
 
-Add a short example when it helps. If a separate reference or template is needed, link to it with a relative path and say when to read it.
+Добавь короткий пример, если он помогает понять задачу. Если нужна отдельная справка или шаблон, укажи относительный путь и объясни, когда открыть этот файл.

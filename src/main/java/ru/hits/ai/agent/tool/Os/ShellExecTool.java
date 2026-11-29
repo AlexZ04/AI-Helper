@@ -1,4 +1,4 @@
-package ru.hits.ai.agent.tool.Os;
+package ru.hits.ai.agent.tool.os;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -22,8 +22,8 @@ public class ShellExecTool implements Tool {
 
     @Override
     public String getDescription() {
-        return "Runs a command with bash -c in an isolated sandbox without network access. "
-                + "Returns the exit code, stdout, and stderr.";
+        return "Выполняет команду через bash -c в изолированной песочнице без доступа к сети. "
+                + "Возвращает код завершения, stdout и stderr.";
     }
 
     @Override
@@ -33,12 +33,12 @@ public class ShellExecTool implements Tool {
                 "properties", Map.of(
                         "command", Map.of(
                                 "type", "string",
-                                "description", "Shell command to run, for example: ls -la"
+                                "description", "Команда для выполнения в оболочке, например ls -la."
                         ),
                         "cwd", Map.of(
                                 "type", "string",
                                 "default", ".",
-                                "description", "Working directory relative to /workspace."
+                                "description", "Рабочий каталог относительно /workspace."
                         ),
                         "timeout_sec", Map.of(
                                 "type", "integer",
@@ -47,7 +47,7 @@ public class ShellExecTool implements Tool {
                         ),
                         "env", Map.of(
                                 "type", "object",
-                                "description", "Optional environment variables."
+                                "description", "Необязательные переменные окружения."
                         )
                 ),
                 "required", List.of("command")

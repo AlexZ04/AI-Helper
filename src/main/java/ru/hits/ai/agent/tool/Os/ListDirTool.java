@@ -1,44 +1,45 @@
-package ru.hits.ai.agent.tool.Os;
+package ru.hits.ai.agent.tool.os;
 
-import java.nio.file.*;
-
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import ru.hits.ai.agent.tool.Tool;
 import ru.hits.ai.application.models.tool.ToolExecutionContext;
-
 import tools.jackson.databind.JsonNode;
 
-import java.nio.file.Path;
 import java.util.Map;
-import lombok.RequiredArgsConstructor;
 
-import java.util.stream.Stream;
 @Component
 @RequiredArgsConstructor
 public class ListDirTool implements Tool {
 
     private final ShellRunner shellRunner;
 
-    @Override public String getName() { return "list_dir"; }
-
-    @Override public String getDescription() {
-        return "Lists files and directories in /workspace. Supports recursive listing up to the specified depth.";
+    @Override
+    public String getName() {
+        return "list_dir";
     }
 
-    @Override public Map<String, Object> getParameters() {
+    @Override
+    public String getDescription() {
+        return "Перечисляет файлы и каталоги в /workspace. Поддерживает рекурсивный обход до заданной глубины.";
+    }
+
+    @Override
+    public Map<String, Object> getParameters() {
         return Map.of("type", "object", "properties", Map.of(
                 "path", Map.of("type", "string", "default", ".",
-                        "description", "Path relative to /workspace."),
+                        "description", "Путь относительно /workspace."),
                 "recursive", Map.of("type", "boolean", "default", false,
-                        "description", "List directories recursively."),
+                        "description", "Обходить каталоги рекурсивно."),
                 "max_depth", Map.of("type", "integer", "default", 3, "minimum", 1, "maximum", 10,
-                        "description", "Maximum recursion depth (ignored if recursive=false)."),
+                        "description", "Максимальная глубина обхода. Учитывается только при recursive=true."),
                 "max_entries", Map.of("type", "integer", "default", 500, "minimum", 1, "maximum", 5000,
-                        "description", "Maximum number of entries to return.")
+                        "description", "Максимальное число элементов в результате.")
         ));
     }
 
-    @Override public String execute(JsonNode args, ToolExecutionContext ctx) {
+    @Override
+    public String execute(JsonNode args, ToolExecutionContext ctx) {
         String rel = args.path("path").asString(".");
         if (rel == null || rel.isBlank()) rel = ".";
         boolean recursive = args.path("recursive").asBoolean(false);

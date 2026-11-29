@@ -24,7 +24,7 @@ public class CalendarUnsubscribeTool implements Tool {
 
     @Override
     public String getDescription() {
-        return "Remove the current user's subscription to an NBA team's schedule when the user asks to unsubscribe.";
+        return "Удаляет подписку текущего пользователя на расписание команды NBA по его просьбе.";
     }
 
     @Override

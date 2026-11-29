@@ -23,8 +23,8 @@ public class CalendarEventsTool implements Tool {
 
     @Override
     public String getDescription() {
-        return "List the next NBA games for a team the current user subscribes to, including opponent, local date, "
-                + "time and schedule status. Uses the subscription time zone unless the user requests another one.";
+        return "Показывает ближайшие матчи команды NBA, на которую подписан текущий пользователь, с соперниками, местными датами, "
+                + "временем и статусами матчей. Использует часовой пояс подписки, если пользователь не попросил указать другой.";
     }
 
     @Override

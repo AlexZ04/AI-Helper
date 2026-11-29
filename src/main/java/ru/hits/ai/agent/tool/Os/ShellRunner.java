@@ -1,4 +1,4 @@
-package ru.hits.ai.agent.tool.Os;
+package ru.hits.ai.agent.tool.os;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;

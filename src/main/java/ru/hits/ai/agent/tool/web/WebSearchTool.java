@@ -28,7 +28,7 @@ public class WebSearchTool implements Tool {
 
     @Override
     public String getDescription() {
-        return "Search the internet for a given query. Use this to find current information, news, or facts not present in your training data.";
+        return "Ищет информацию в интернете по запросу. Используй для поиска актуальных сведений, новостей или фактов, которых нет в обучающих данных.";
     }
 
     @Override
@@ -38,7 +38,7 @@ public class WebSearchTool implements Tool {
                 "properties", Map.of(
                         "query", Map.of(
                                 "type", "string",
-                                "description", "The search query string."
+                                "description", "Текст поискового запроса."
                         )
                 ),
                 "required", java.util.List.of("query"),

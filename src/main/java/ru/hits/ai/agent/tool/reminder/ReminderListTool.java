@@ -23,12 +23,12 @@ public class ReminderListTool implements Tool {
 
     @Override
     public String getDescription() {
-        return "List the current user's Telegram reminders. Use page starting from 0.";
+        return "Показывает напоминания текущего пользователя в Telegram. Нумерация страниц начинается с 0.";
     }
 
     @Override
     public Map<String, Object> getParameters() {
-        return ReminderToolSupportUtility.buildObjectSchema(Map.of("page", ReminderToolSupportUtility.buildFieldSchema("integer", "Zero-based page number.")));
+        return ReminderToolSupportUtility.buildObjectSchema(Map.of("page", ReminderToolSupportUtility.buildFieldSchema("integer", "Номер страницы, начиная с 0.")));
     }
 
     @Override

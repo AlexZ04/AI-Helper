@@ -1,18 +1,18 @@
-# Code review report
+# Отчёт о ревью кода
 
-Use this structure in the user's language. Replace the placeholders with concrete details.
+Используй эту структуру на языке пользователя. Подставь конкретные детали вместо заполнителей.
 
-## Findings
+## Замечания
 
-### [Severity] Short description
+### [Серьёзность] Краткое описание
 
-- **Location** `path/to/File.java:line`
-- **Trigger** Describe the input or scenario that exposes the issue.
-- **Impact** Explain the observable behavior and who or what it affects.
-- **Fix** Suggest a focused correction when one is clear.
+- **Место в коде** `path/to/File.java:line`
+- **Условия проявления** Опиши входные данные или сценарий, при котором возникает проблема.
+- **Последствия** Объясни, что увидит пользователь или вызывающий код и кого или что это затронет.
+- **Исправление** Предложи конкретную правку, если решение очевидно.
 
-Repeat for each actionable finding, highest severity first. Use the most precise file and line available. If no actionable findings remain, write that in this section.
+Повтори этот блок для каждого замечания по убыванию серьёзности. Укажи файл и строку настолько точно, насколько позволяют данные. Если замечаний, требующих исправления, нет, сообщи об этом в этом разделе.
 
-## Verification
+## Проверки
 
-List the checks you ran and their results. Mention any coverage gap that materially limits confidence in the review.
+Перечисли выполненные проверки и их результаты. Укажи непроверенные сценарии, если они существенно ограничивают выводы ревью.

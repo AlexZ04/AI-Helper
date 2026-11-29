@@ -25,13 +25,13 @@ public class MemoryDeleteTool implements Tool {
 
     @Override
     public String getDescription() {
-        return "Delete an existing memory only when the user explicitly asks to remove it. Ask for clarification if the target is ambiguous. Look up the exact UUID first.";
+        return "Удаляет существующую запись памяти только по явной просьбе пользователя. Если запись нельзя определить однозначно, задай уточняющий вопрос. Перед удалением найди точный UUID.";
     }
 
     @Override
     public Map<String, Object> getParameters() {
         return support.objectSchema(Map.of(
-                "id", support.field("string", "Existing memory UUID obtained from a memory lookup.")
+                "id", support.field("string", "UUID существующей записи, полученный при поиске в памяти.")
         ), "id");
     }
 

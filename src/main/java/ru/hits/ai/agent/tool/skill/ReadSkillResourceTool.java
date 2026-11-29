@@ -25,8 +25,8 @@ public class ReadSkillResourceTool implements Tool {
 
     @Override
     public String getDescription() {
-        return "Read a UTF-8 text resource referenced by a registered skill. "
-                + "Use this when the current task needs a reference or template from the skill.";
+        return "Читает текстовый ресурс в кодировке UTF-8, на который ссылается зарегистрированный навык. "
+                + "Вызывай, когда для текущей задачи нужна справка или шаблон из навыка.";
     }
 
     @Override
@@ -34,9 +34,9 @@ public class ReadSkillResourceTool implements Tool {
         return Map.of("type", "object",
                 "properties", Map.of(
                         "skill_name", Map.of("type", "string",
-                                "description", "Exact skill name from the available skills catalog."),
+                                "description", "Точное имя навыка из каталога."),
                         "path", Map.of("type", "string",
-                                "description", "Path relative to the skill directory, starting with references/ or assets/.")),
+                                "description", "Путь относительно каталога навыка, начиная с references/ или assets/.")),
                 "required", List.of("skill_name", "path"),
                 "additionalProperties", false);
     }
@@ -46,16 +46,16 @@ public class ReadSkillResourceTool implements Tool {
         JsonNode name = arguments.path("skill_name");
         JsonNode path = arguments.path("path");
         if (!name.isString() || name.asString().isBlank() || !path.isString() || path.asString().isBlank()) {
-            return "Provide a skill_name and a relative resource path.";
+            return "Укажи skill_name и относительный путь к ресурсу.";
         }
 
         try {
             return skillManagerService.readResource(name.asString(), path.asString())
-                    .orElse("Resource unavailable. Use a UTF-8 file up to 64 KiB under references/ or assets/.");
+                    .orElse("Ресурс недоступен. Укажи текстовый файл UTF-8 размером до 64 КиБ из references/ или assets/.");
         } catch (CharacterCodingException failure) {
-            return "The resource must be UTF-8 text.";
+            return "Ресурс должен содержать текст в кодировке UTF-8.";
         } catch (IOException failure) {
-            return "Could not read the skill resource.";
+            return "Не удалось прочитать ресурс навыка.";
         }
     }
 }

@@ -27,8 +27,8 @@ public class CalendarSubscribeTool implements Tool {
 
     @Override
     public String getDescription() {
-        return "Subscribe the current user to a team's read-only NBA schedule or update the subscription time zone. "
-                + "Use only when the user requests a subscription. Ask for the time zone if you do not know it.";
+        return "Подписывает текущего пользователя на расписание команды NBA в режиме чтения или обновляет часовой пояс подписки. "
+                + "Вызывай только по просьбе пользователя о подписке. Если часовой пояс неизвестен, уточни его.";
     }
 
     @Override

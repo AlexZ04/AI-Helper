@@ -25,14 +25,14 @@ public class MemoryUpdateTool implements Tool {
 
     @Override
     public String getDescription() {
-        return "Replace the content of an outdated memory. Use a UUID returned by a memory lookup in the current user turn.";
+        return "Заменяет содержимое устаревшей записи памяти. Используй UUID, полученный при поиске памяти в ходе обработки текущего запроса пользователя.";
     }
 
     @Override
     public Map<String, Object> getParameters() {
         return support.objectSchema(Map.of(
-                "id", support.field("string", "Existing memory UUID obtained from a memory lookup."),
-                "content", support.field("string", "Complete updated fact, using confirmed information.")
+                "id", support.field("string", "UUID существующей записи, полученный при поиске в памяти."),
+                "content", support.field("string", "Полная формулировка обновлённого факта на основе подтверждённых сведений.")
         ), "id", "content");
     }
 

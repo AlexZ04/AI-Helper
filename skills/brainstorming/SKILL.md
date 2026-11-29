@@ -1,12 +1,12 @@
 ---
 name: brainstorming
-description: Develops and compares creative ideas. Use when exploring project directions, product concepts, features, names, or approaches to an open-ended problem.
+description: Развивает и сравнивает творческие идеи. Используй при выборе направления проекта, концепции продукта, функций, названий или подходов к открытой задаче.
 ---
 
-# Brainstorming
+# Мозговой штурм
 
-1. Define the goal, target audience, constraints, and decision these ideas should help the user accept. Use the user's context to determine reasonable values.
-2. Propose several (no more than 10, unless the user explicitly requests it) significantly different ideas. Explain how each idea differs from the others and identify the corresponding efforts, risks, or dependencies. Also highlight interesting points and their potential appeal.
-3. Develop the most promising ideas, providing one specific example or a small experiment for each, if this will help the user make a choice.
-4. Come up with a few ideas that are as absurd and unusual as possible, but don't get hung up on them.
-5. If you're currently in the ideation phase, don't criticize or discard ideas.
+1. Определи цель, аудиторию, ограничения и решение, которое пользователю предстоит принять. Опирайся на контекст пользователя.
+2. Предложи несколько существенно разных идей, обычно не больше десяти. Объясни, чем они различаются, каких усилий потребуют, от чего зависят и какие риски несут. Отметь, чем каждая идея может заинтересовать.
+3. Развей самые перспективные идеи. Если это поможет с выбором, приведи для каждой конкретный пример или предложи небольшой эксперимент.
+4. Добавь несколько нарочито необычных идей и удели им столько же внимания, сколько нужно для обсуждения.
+5. На этапе генерации идей воздержись от критики и отбора.

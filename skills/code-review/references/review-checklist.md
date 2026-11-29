@@ -1,8 +1,7 @@
-# Review checklist
+# Чек-лист ревью
 
-- Trace the changed path from the public entry point. Check whether validation and authorization happen before side effects.
-- Check how the code handles empty values, malformed input, partial failures, retries, and concurrent calls.
-- Compare entity mappings with migrations. Review transaction boundaries, uniqueness, and compatibility with existing data when relevant.
-- Check that logs and error responses avoid exposing secrets. Describe concrete impact without including sensitive values.
-- For each finding, record the location, the triggering condition, and the resulting behavior. Prioritize reproducible problems.
-- 
+- Проследи изменённый сценарий от публичной точки входа. Проверь, что валидация и авторизация выполняются до операций с побочными эффектами.
+- Проверь обработку пустых значений, некорректных входных данных, частичных сбоев, повторных попыток и параллельных вызовов.
+- Сравни маппинг сущностей с миграциями. При необходимости проверь границы транзакций, ограничения уникальности и совместимость с существующими данными.
+- Проверь, что логи и ответы об ошибках не раскрывают секреты. Опиши конкретные последствия без чувствительных значений.
+- Для каждого замечания укажи место в коде, условия проявления и результат. В первую очередь сообщай о воспроизводимых проблемах.

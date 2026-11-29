@@ -1,11 +1,11 @@
 ---
 name: skill-creator
-description: Drafts and validates the text of a new SKILL.md. Use when the user requests a reusable skill, trigger description, or skill instructions.
+description: Готовит и проверяет текст нового SKILL.md. Используй, когда пользователь просит описать многоразовый навык, условия его применения или инструкции для него.
 ---
 
-# Skill creator
+# Создание навыка
 
-1. Identify the recurring task, when the skill should be chosen, available tools, and expected result. Ask about missing details only when they change the workflow.
-2. Choose a unique, lowercase hyphenated name of at most 64 characters. Use it as the proposed directory name. Write a nonempty description of at most 1024 characters covering what the skill does and when it applies.
-3. For a complete draft, load the [skill template](assets/skill-template.md) with `read_skill_resource`. Fill in the YAML frontmatter and write concise, actionable instructions. Refer to tools the agent actually has. Include a short example if it clarifies the workflow.
-4. Return the suggested directory name and complete SKILL.md text in the reply. This workflow ends with a draft for the user to review.
+1. Определи повторяющуюся задачу, условия выбора навыка, доступные инструменты и ожидаемый результат. Уточняй недостающие детали, если они меняют порядок работы.
+2. Выбери уникальное имя длиной до 64 символов из строчных букв с дефисами между словами. Предложи использовать его как имя каталога. Напиши непустое описание длиной до 1024 символов. Укажи, что делает навык и когда его применять.
+3. Для полного черновика загрузи [шаблон навыка](assets/skill-template.md) через `read_skill_resource`. Заполни блок метаданных YAML и напиши краткие инструкции с конкретными действиями. Ссылайся на инструменты, доступные агенту. Добавь короткий пример, если он помогает понять ход работы.
+4. Верни в ответе предлагаемое имя каталога и полный текст `SKILL.md` для проверки пользователем.

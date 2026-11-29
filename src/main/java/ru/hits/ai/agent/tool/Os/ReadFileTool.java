@@ -1,14 +1,11 @@
-package ru.hits.ai.agent.tool.Os;
+package ru.hits.ai.agent.tool.os;
 
-import java.nio.file.*;
-
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import ru.hits.ai.agent.tool.Tool;
 import ru.hits.ai.application.models.tool.ToolExecutionContext;
-
 import tools.jackson.databind.JsonNode;
 
-import lombok.RequiredArgsConstructor;
 import java.util.List;
 import java.util.Map;
 
@@ -19,22 +16,28 @@ public class ReadFileTool implements Tool {
     private static final int MAX_BYTES = 256 * 1024;
     private final ShellRunner shellRunner;
 
-    @Override public String getName() { return "read_file"; }
-
-    @Override public String getDescription() {
-        return "Reads a text file in /workspace. Output is limited to 256 KiB.";
+    @Override
+    public String getName() {
+        return "read_file";
     }
 
-    @Override public Map<String, Object> getParameters() {
+    @Override
+    public String getDescription() {
+        return "Читает текстовый файл в /workspace. Предел размера результата — 256 КиБ.";
+    }
+
+    @Override
+    public Map<String, Object> getParameters() {
         return Map.of("type", "object", "properties", Map.of(
-                "path", Map.of("type", "string", "description", "Path relative to /workspace."),
+                "path", Map.of("type", "string", "description", "Путь относительно /workspace."),
                 "max_bytes", Map.of("type", "integer", "default", MAX_BYTES,
                         "minimum", 1, "maximum", MAX_BYTES,
-                        "description", "Maximum number of bytes to read.")
+                        "description", "Максимальное число байтов для чтения.")
         ), "required", List.of("path"));
     }
 
-    @Override public String execute(JsonNode args, ToolExecutionContext ctx) {
+    @Override
+    public String execute(JsonNode args, ToolExecutionContext ctx) {
         String rel = args.path("path").asString("");
         if (rel == null || rel.isBlank()) return "ERROR: empty path";
         int limit = Math.min(MAX_BYTES, Math.max(1, args.path("max_bytes").asInt(MAX_BYTES)));

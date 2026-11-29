@@ -15,9 +15,9 @@ public class CalendarToolSupportUtility {
 
     public final String RECIPIENT_REQUIRED = "У календаря должна быть учётная запись пользователя.";
     public final Map<String, String> TEAM_FIELD = Map.of("type", "string",
-            "description", "NBA team code or English team name, such as LAL, Boston Celtics, or Dallas Mavericks.");
+            "description", "Код команды NBA или её название на английском, например LAL, Boston Celtics или Dallas Mavericks.");
     public final Map<String, String> TIMEZONE_FIELD = Map.of("type", "string",
-            "description", "User's IANA time zone, for example Asia/Tomsk or America/New_York.");
+            "description", "Часовой пояс пользователя в формате IANA, например Asia/Tomsk или America/New_York.");
 
     public boolean hasRecipient(ToolExecutionContext context) {
         return context.getPlatform() != null && StringUtils.hasText(context.getPlatformUserId());
