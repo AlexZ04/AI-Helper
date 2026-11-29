@@ -84,6 +84,10 @@ public class TelegramAdapter {
         }
 
         if (isUserAuthorized(userId)) {
+            if (isAgentKey(text)) {
+                client.sendMessage(chatId, ACCESS_GRANTED);
+                return;
+            }
             AgentCommands buttonCommand = COMMANDS_BY_LABEL.get(text);
             String commandInput = buttonCommand == null ? text : buttonCommand.getValue();
             if (commandInput.startsWith("/")) {
@@ -159,7 +163,11 @@ public class TelegramAdapter {
 
     private void processStartCommand(long chatId, long userId) {
         sessionService.startNewSession(SessionPlatform.TELEGRAM, Long.toString(userId));
-        client.sendMessage(chatId, settings.getStartMessage(), MAIN_COMMANDS);
+        String startMessage = settings.getStartMessage();
+        if (!isUserAuthorized(userId)) {
+            startMessage += "\n\n" + ACCESS_KEY_REQUIRED;
+        }
+        client.sendMessage(chatId, startMessage, MAIN_COMMANDS);
     }
 
     private boolean isUserAuthorized(Long userId) {

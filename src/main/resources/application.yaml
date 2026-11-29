@@ -148,7 +148,7 @@ ai-helper:
     bot-token: ${TELEGRAM_BOT_TOKEN:}
     agent-key: ${AGENT_ACCESS_KEY:}
     api-base-url: https://api.telegram.org
-    start-message: "Привет! Для начала взаимодействия отправь ключ агента следующим сообщением. /help отобразит список доступных команд"
+    start-message: "Привет! /help покажет список доступных команд."
     poll-timeout-seconds: 30
     retry-delay-seconds: 3
     max-login-attempts: 5
