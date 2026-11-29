@@ -25,12 +25,15 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.IntConsumer;
+import java.util.regex.Pattern;
 
 @Slf4j
 @Component
 public class LiteLlmClient {
 
     private static final String NO_TOOL_CALLS = "none";
+    private static final Pattern RAW_LLM_TOOL_CALL = Pattern.compile(
+            "^\\s*<｜DSML｜\\s*(?:tool_calls|calls|invoke)(?=\\s|>|$)");
 
     @Value("${ai-helper.litellm.master-key}")
     private String masterKey;
@@ -187,6 +190,10 @@ public class LiteLlmClient {
 
         ChatMessageResponse message = choice.getMessage() == null ? new ChatMessageResponse() : choice.getMessage();
         message.setFinishReason(choice.getFinishReason());
+        if (message.getContent() != null && RAW_LLM_TOOL_CALL.matcher(message.getContent()).find()) {
+            log.warn("Модель вернула служебный вызов DeepSeek в поле content");
+            message.setContent(null);
+        }
         return message;
     }
 }
