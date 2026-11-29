@@ -11,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 @RequiredArgsConstructor
 public class ToolExecutionContext {
@@ -35,6 +36,16 @@ public class ToolExecutionContext {
 
     @Getter
     private boolean memoryChanged;
+
+    @lombok.Setter
+    private Consumer<String> progressListener = status -> {};
+
+    public void reportProgress(String status) {
+        try {
+            progressListener.accept(status);
+        } catch (RuntimeException ignored) {
+        }
+    }
 
     public boolean hasReviewedProjectInstructions(String instructions) {
         return reviewedProjectInstructions.contains(instructions);

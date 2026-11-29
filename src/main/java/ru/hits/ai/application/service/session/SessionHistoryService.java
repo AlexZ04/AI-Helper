@@ -4,9 +4,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import ru.hits.ai.application.enums.MessageRole;
 import ru.hits.ai.application.models.litellm.ChatMessageRequest;
 import ru.hits.ai.application.models.session.SessionHistory;
+import ru.hits.ai.application.utils.SessionMessageMapper;
 import ru.hits.ai.domain.entity.session.ContextCompaction;
 import ru.hits.ai.domain.entity.session.Session;
 import ru.hits.ai.domain.entity.session.SessionMessage;
@@ -57,23 +57,10 @@ public class SessionHistoryService {
 
         long sequenceNumber = lastSequenceNumber;
         for (ChatMessageRequest message : messages) {
-            newMessages.add(createNewSessionMessage(session, message, ++sequenceNumber, currentTime, modelAlias));
+            newMessages.add(SessionMessageMapper.toEntity(objectMapper, session, message, ++sequenceNumber, currentTime, modelAlias));
         }
         messageRepository.saveAll(newMessages);
         session.setUpdatedAt(currentTime);
     }
 
-    private SessionMessage createNewSessionMessage(Session session, ChatMessageRequest message, long sequenceNumber, Instant currentTime, String modelAlias) {
-        return new SessionMessage()
-                .setSession(session)
-                .setSequenceNumber(sequenceNumber)
-                .setModelAlias(modelAlias)
-                .setRole(MessageRole.fromApiValue(message.getRole()))
-                .setContent(message.getContent())
-                .setToolCalls(message.getToolCalls() == null ? null : objectMapper.writeValueAsString(message.getToolCalls()))
-                .setToolCallId(message.getToolCallId())
-                .setReasoningContent(message.getReasoningContent())
-                .setReasoningDetails(message.getReasoningDetails() == null ? null : message.getReasoningDetails().toString())
-                .setCreatedAt(currentTime);
-    }
 }

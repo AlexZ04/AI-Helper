@@ -43,6 +43,10 @@ public class SessionMessage {
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb")
+    private String images;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb")
     private String toolCalls;
 
     private String toolCallId;

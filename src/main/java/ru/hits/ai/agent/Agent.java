@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 @Service
 @RequiredArgsConstructor
@@ -52,11 +53,20 @@ public class Agent {
 
     @Transactional
     public AgentResponse respondWithNotifications(UUID sessionId, String message, SessionPlatform platform, String platformUserId) {
-        if (!StringUtils.hasText(message)) {
+        return respondWithNotifications(sessionId, AgentMessageUtils.createMessage(MessageRole.USER.toApiValue(), message),
+                platform, platformUserId, status -> {});
+    }
+
+    @Transactional
+    public AgentResponse respondWithNotifications(UUID sessionId, ChatMessageRequest message, SessionPlatform platform,
+                                                  String platformUserId, Consumer<String> progressListener) {
+        if (message == null || message.isEmpty()) {
             return new AgentResponse(Optional.empty(), List.of());
         }
 
         ToolExecutionContext toolContext = new ToolExecutionContext(sessionId, platform, platformUserId);
+        toolContext.setProgressListener(progressListener);
+        toolContext.reportProgress("Подготавливаю контекст");
         SessionContext context = contextService.createContext(toolContext, message);
         List<ChatToolDefinition> tools = toolExecutorService.getToolDefinitions();
         List<ChatMessageRequest> generatedMessages = processRequest(context, tools);
@@ -70,7 +80,7 @@ public class Agent {
         contextService.checkAfterTurn(context, generatedMessages, tools);
 
         if (lastSequenceNumber == 0) {
-            eventPublisher.publishEvent(new FirstSessionMessageSaved(sessionId, message));
+            eventPublisher.publishEvent(new FirstSessionMessageSaved(sessionId, message.getContent()));
         }
 
         Optional<String> answer = Optional.of(newMessages.getLast())

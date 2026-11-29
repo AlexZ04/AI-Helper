@@ -14,6 +14,7 @@ import ru.hits.ai.application.models.session.SessionContext;
 import ru.hits.ai.application.models.session.SessionHistory;
 import ru.hits.ai.application.models.tool.ToolExecutionContext;
 import ru.hits.ai.application.service.skill.SkillManagerService;
+import ru.hits.ai.application.service.image.ImageContextService;
 import ru.hits.ai.application.utils.AgentMessageUtils;
 import ru.hits.ai.application.utils.ContextUtils;
 import ru.hits.ai.domain.entity.session.ContextCompaction;
@@ -43,6 +44,7 @@ public class ContextService {
     private final ApplicationEventPublisher eventPublisher;
     private final ObjectMapper objectMapper;
     private final SkillManagerService skillManagerService;
+    private final ImageContextService imageContextService;
 
     @Value("${ai-helper.agent.system-prompt}")
     private String systemPrompt;
@@ -50,11 +52,11 @@ public class ContextService {
     @Value("${ai-helper.litellm.max-output-tokens}")
     private int maxOutputTokens;
 
-    public SessionContext createContext(ToolExecutionContext toolContext, String message) {
+    public SessionContext createContext(ToolExecutionContext toolContext, ChatMessageRequest message) {
         UUID sessionId = toolContext.getSessionId();
         SessionHistory history = sessionHistoryService.loadHistoryForUpdate(sessionId);
-        ChatMessageRequest userMessage = AgentMessageUtils.createMessage(MessageRole.USER.toApiValue(), message);
-        return new SessionContext(sessionId, history, userMessage, toolContext);
+        history = imageContextService.prepareHistory(history, message);
+        return new SessionContext(sessionId, history, message, toolContext);
     }
 
     public Optional<ChatMessageResponse> request(SessionContext context, List<ChatMessageRequest> generatedTexts,
@@ -82,6 +84,7 @@ public class ContextService {
                 return Optional.of(response);
             }
         }
+        context.getToolContext().reportProgress(imageContextService.processingStatus(messages));
         return liteLlmClient.request(model, messages, tools, maxOutputTokens, tokens, toolCallsAllowed);
     }
 
@@ -98,7 +101,7 @@ public class ContextService {
     }
 
     public void compactAfterTurn(UUID sessionId, List<ChatToolDefinition> tools) {
-        SessionHistory history = sessionHistoryService.loadHistoryForUpdate(sessionId);
+        SessionHistory history = imageContextService.prepareHistory(sessionHistoryService.loadHistoryForUpdate(sessionId), null);
         fitContext(sessionId, history, history.getCompaction(), List.of(), tools, false, buildSystemPrompt(Map.of()));
     }
 

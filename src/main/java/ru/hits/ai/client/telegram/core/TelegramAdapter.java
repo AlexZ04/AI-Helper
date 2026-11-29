@@ -11,10 +11,8 @@ import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import ru.hits.ai.agent.Agent;
 import ru.hits.ai.application.enums.AgentCommands;
 import ru.hits.ai.application.enums.SessionPlatform;
-import ru.hits.ai.application.models.agent.AgentResponse;
 import ru.hits.ai.application.models.command.AgentCommandResult;
 import ru.hits.ai.application.models.command.AgentCommandSelection;
 import ru.hits.ai.application.service.command.AgentCommandService;
@@ -27,7 +25,6 @@ import java.security.MessageDigest;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.UUID;
 
 import static ru.hits.ai.client.telegram.settings.TelegramMessages.*;
 
@@ -50,11 +47,11 @@ public class TelegramAdapter {
     ).resizeKeyboard(true).isPersistent(true);
 
     private final TelegramClient client;
-    private final Agent agent;
     private final AgentCommandService agentCommandService;
     private final SessionService sessionService;
     private final TelegramAccessService telegramAccessService;
     private final TelegramBaseSettings settings;
+    private final TelegramMessageService messageService;
 
     @Value("${ai-helper.telegram.agent-key}")
     private String agentKey;
@@ -93,7 +90,7 @@ public class TelegramAdapter {
             if (commandInput.startsWith("/")) {
                 respondToCommand(chatId, userId, commandInput);
             } else {
-                responseToUser(chatId, userId, text);
+                messageService.respond(chatId, userId, message);
             }
             return;
         }
@@ -144,21 +141,6 @@ public class TelegramAdapter {
             keyboard.addRow(new InlineKeyboardButton(MORE_SESSIONS).callbackData(result.getNextPageCommand()));
         }
         client.sendMessage(chatId, result.getText(), keyboard);
-    }
-
-    private void responseToUser(long chatId, long userId, String text) {
-        if (text.isBlank()) {
-            client.sendMessage(chatId, AGENT_TEXT_REQUIRED);
-            return;
-        }
-
-        UUID sessionId = sessionService.getOrCreateActiveSession(SessionPlatform.TELEGRAM, Long.toString(userId));
-        AgentResponse response = agent.respondWithNotifications(sessionId, text, SessionPlatform.TELEGRAM, Long.toString(userId));
-        response.getNotifications().forEach(notice -> client.sendMessage(chatId, notice));
-        response.getText().ifPresentOrElse(
-                reply -> client.sendMarkdownMessage(chatId, reply),
-                () -> client.sendMessage(chatId, AGENT_UNAVAILABLE)
-        );
     }
 
     private void processStartCommand(long chatId, long userId) {

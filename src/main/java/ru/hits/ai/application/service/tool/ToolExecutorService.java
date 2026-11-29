@@ -66,6 +66,14 @@ public class ToolExecutorService {
             return "Аргументы инструмента должны быть объектом JSON.";
         }
 
+        context.reportProgress(switch (tool.getName()) {
+            case "web_search" -> "Ищу информацию в интернете";
+            case "web_fetch", "web_open" -> "Читаю веб-страницу";
+            case "shell_exec" -> "Выполняю команду в песочнице";
+            case "read_file", "list_dir", "stat", "read_agent_instructions" -> "Читаю файлы проекта";
+            case "write_file", "delete_path" -> "Работаю с файлами в песочнице";
+            default -> "Выполняю инструмент";
+        });
         return agentInstructionsService.checkBeforeToolExecution(tool.getName(), arguments, context)
                 .orElseGet(() -> tool.execute(arguments, context));
     }

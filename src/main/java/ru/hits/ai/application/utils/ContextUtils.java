@@ -5,11 +5,9 @@ import org.springframework.util.StringUtils;
 import ru.hits.ai.application.enums.AiModel;
 import ru.hits.ai.application.enums.MessageRole;
 import ru.hits.ai.application.models.litellm.ChatMessageRequest;
-import ru.hits.ai.application.models.litellm.ChatToolCall;
 import ru.hits.ai.application.service.tool.AgentInstructionsService;
 import ru.hits.ai.domain.entity.session.ContextCompaction;
 import ru.hits.ai.domain.entity.session.SessionMessage;
-import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
@@ -24,7 +22,6 @@ public class ContextUtils {
     private static final String TRUNCATED_CONTENT_NOTICE = " [… часть данных сокращена]";
 
     private static final String TOOL_RESULT_OMITTED = "[Результат инструмента сокращён из-за ограничения контекста.]";
-    private final TypeReference<List<ChatToolCall>> TOOL_CALLS_TYPE = new TypeReference<>() {};
 
     public List<ChatMessageRequest> buildCurrentTurn(ChatMessageRequest userMessage, List<ChatMessageRequest> generated) {
         List<ChatMessageRequest> currentTurn = new ArrayList<>(generated.size() + 1);
@@ -66,13 +63,14 @@ public class ContextUtils {
         if (nativeHistoryStart > 0) {
             List<ChatMessageRequest> transcript = history.subList(0, nativeHistoryStart).stream()
                     .filter(storedMessage -> StringUtils.hasText(storedMessage.getContent()))
-                    .map(ContextUtils::toTextMessage)
+                    .map(SessionMessageMapper::toTextMessage)
                     .toList();
             messages.add(AgentMessageUtils.createMessage(MessageRole.USER.toApiValue(),
                     "История диалога до смены модели (переписка в JSON):\n" + objectMapper.writeValueAsString(transcript)));
+            messages.addAll(SessionMessageMapper.restoreAttachments(objectMapper, history.subList(0, nativeHistoryStart)));
         }
         history.subList(nativeHistoryStart, history.size()).stream()
-                .map(storedMessage -> restoreChatMessage(objectMapper, storedMessage))
+                .map(storedMessage -> SessionMessageMapper.toRequest(objectMapper, storedMessage))
                 .forEach(messages::add);
         messages.addAll(currentTurn);
 
@@ -99,24 +97,6 @@ public class ContextUtils {
         return end;
     }
 
-    public ChatMessageRequest toTextMessage(SessionMessage message) {
-        return AgentMessageUtils.createMessage(message.getRole().toApiValue(), message.getContent());
-    }
-
-    public ChatMessageRequest restoreChatMessage(ObjectMapper objectMapper, SessionMessage storedMessage) {
-        ChatMessageRequest message = toTextMessage(storedMessage);
-        if (storedMessage.getToolCalls() != null) {
-            message.setToolCalls(objectMapper.readValue(storedMessage.getToolCalls(), TOOL_CALLS_TYPE));
-        }
-
-        message.setToolCallId(storedMessage.getToolCallId());
-        message.setReasoningContent(storedMessage.getReasoningContent());
-        if (storedMessage.getReasoningDetails() != null) {
-            message.setReasoningDetails(objectMapper.readTree(storedMessage.getReasoningDetails()));
-        }
-        return message;
-    }
-
     public List<ChatMessageRequest> createSummaryPrompt(ObjectMapper objectMapper, String summaryPrompt,
                                                         ContextCompaction previous, List<SessionMessage> history, int fieldLimit) {
         ObjectNode data = objectMapper.createObjectNode();
@@ -128,7 +108,7 @@ public class ContextUtils {
         for (SessionMessage message : history) {
             ObjectNode entry = messages.addObject();
             entry.put("role", message.getRole().toApiValue());
-            entry.put("content", TextUtility.limitText(message.getContent(), fieldLimit, TRUNCATED_CONTENT_NOTICE));
+            entry.put("content", TextUtility.limitText(SessionMessageMapper.toTextMessage(message).getContent(), fieldLimit, TRUNCATED_CONTENT_NOTICE));
             if (message.getToolCalls() != null && message.getToolCalls().length() <= fieldLimit) {
                 entry.set("tool_calls", objectMapper.readTree(message.getToolCalls()));
             } else if (message.getToolCalls() != null) {

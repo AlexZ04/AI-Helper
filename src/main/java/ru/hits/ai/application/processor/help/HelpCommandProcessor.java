@@ -18,7 +18,8 @@ public class HelpCommandProcessor implements AgentCommandProcessor {
         String text = Arrays.stream(AgentCommands.values())
                 .map(command -> command.getValue() + " - " + command.getDescription())
                 .collect(Collectors.joining("\n", TelegramMessages.COMMANDS_HEADER, ""));
-        return new AgentCommandResult(text);
+        return new AgentCommandResult(text + "\n\nМожно отправить фото или файл PNG/JPEG до 10 МБ и 20 мегапикселей. "
+                + "В подписи напиши вопрос; без подписи я опишу изображение.");
     }
 
     @Override

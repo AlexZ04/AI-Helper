@@ -9,7 +9,7 @@ public class TelegramMessages {
     public final String ACCESS_KEY_REQUIRED = "Для начала взаимодействия отправь ключ агента следующим сообщением.";
     public final String INVALID_KEY = "Ключ неверный! Для продолжения взаимодействия введите ключ агента";
     public final String TOO_MANY_ATTEMPTS = "Слишком много попыток. Попробуйте позже.";
-    public final String AGENT_TEXT_REQUIRED = "Отправь текстовое сообщение.";
+    public final String AGENT_TEXT_REQUIRED = "Отправь текст, фото или изображение PNG/JPEG. К изображению можно добавить вопрос в подписи.";
     public final String AGENT_UNAVAILABLE = "Не удалось получить ответ агента. Попробуй ещё раз позже.";
     public final String AGENT_EMPTY_ANSWER = "Модель остановилась на этапе подготовки ответа и вернула пустой текст.";
     public final String AGENT_FINAL_ANSWER_UNAVAILABLE =

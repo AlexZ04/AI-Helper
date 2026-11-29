@@ -6,9 +6,13 @@ import com.pengrad.telegrambot.model.request.Keyboard;
 import com.pengrad.telegrambot.model.request.richmessages.InputRichMessage;
 import com.pengrad.telegrambot.request.AnswerCallbackQuery;
 import com.pengrad.telegrambot.request.GetUpdates;
+import com.pengrad.telegrambot.request.GetFile;
 import com.pengrad.telegrambot.request.SendMessage;
+import com.pengrad.telegrambot.request.SendMessageDraft;
 import com.pengrad.telegrambot.request.richmessages.SendRichMessage;
+import com.pengrad.telegrambot.request.richmessages.SendRichMessageDraft;
 import com.pengrad.telegrambot.response.SendResponse;
+import com.pengrad.telegrambot.response.GetFileResponse;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
@@ -18,11 +22,13 @@ import org.springframework.stereotype.Component;
 import ru.hits.ai.client.telegram.settings.TelegramBaseSettings;
 
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.Map;
 
 @Slf4j
 @Component
 @RequiredArgsConstructor
-class TelegramClient {
+public class TelegramClient {
 
     private static final int MAX_MESSAGE_LENGTH = 4096;
 
@@ -32,6 +38,12 @@ class TelegramClient {
     private String token;
 
     private TelegramBot bot;
+    private TelegramBot progressBot;
+    private final Map<Long, Integer> activeDraftIds = new ConcurrentHashMap<>();
+
+    public GetFileResponse getFile(String fileId) {
+        return bot.execute(new GetFile(fileId));
+    }
 
     @PostConstruct
     void initialize() {
@@ -43,6 +55,34 @@ class TelegramClient {
                 .apiUrl(settings.getApiBaseUrl().replaceFirst("/+$", "") + "/bot")
                 .updateListenerSleep(TimeUnit.SECONDS.toMillis(settings.getRetryDelaySeconds()))
                 .build();
+        progressBot = new TelegramBot.Builder(token)
+                .apiUrl(settings.getApiBaseUrl().replaceFirst("/+$", "") + "/bot")
+                .okHttpClient(new okhttp3.OkHttpClient.Builder()
+                        .callTimeout(3, TimeUnit.SECONDS).build())
+                .build();
+    }
+
+    public boolean sendProgressDraft(long chatId, int draftId, String text) {
+        if (progressBot == null) return false;
+        activeDraftIds.put(chatId, draftId);
+        var response = progressBot.execute(new SendMessageDraft(chatId, draftId, text));
+        if (!response.isOk()) {
+            log.warn("Telegram отклонил черновик. Код: {}", response.errorCode());
+        }
+        return response.isOk();
+    }
+
+    private void finalizeProgressDraft(long chatId, InputRichMessage content) {
+        Integer draftId = activeDraftIds.get(chatId);
+        if (draftId == null || progressBot == null) return;
+        try {
+            var response = progressBot.execute(new SendRichMessageDraft(chatId, draftId, content));
+            if (!response.isOk()) {
+                log.warn("Telegram отклонил завершение черновика. Код: {}", response.errorCode());
+            }
+        } catch (RuntimeException failure) {
+            log.warn("Не удалось завершить черновик Telegram");
+        }
     }
 
     public boolean isConfigured() {
@@ -87,12 +127,17 @@ class TelegramClient {
 
     private void sendMarkdownPart(long chatId, String markdown) {
         InputRichMessage message = new InputRichMessage().markdown(markdown);
-        SendResponse response = bot.execute(new SendRichMessage(chatId, message));
-        if (!response.isOk() && (response.errorCode() == 400 || response.errorCode() == 404)) {
-            sendMessage(chatId, markdown);
-            return;
+        try {
+            finalizeProgressDraft(chatId, message);
+            SendResponse response = bot.execute(new SendRichMessage(chatId, message));
+            if (!response.isOk() && (response.errorCode() == 400 || response.errorCode() == 404)) {
+                sendMessage(chatId, markdown);
+                return;
+            }
+            checkSendResponse(response);
+        } finally {
+            activeDraftIds.remove(chatId);
         }
-        checkSendResponse(response);
     }
 
     public void sendMessage(long chatId, String text, Keyboard keyboard) {
@@ -104,11 +149,18 @@ class TelegramClient {
         while (start < text.length()) {
             int end = messagePartEnd(text, start);
 
-            SendMessage request = new SendMessage(chatId, text.substring(start, end));
+            String part = text.substring(start, end);
+            SendMessage request = new SendMessage(chatId, part);
             if (end == text.length() && keyboard != null) {
                 request.replyMarkup(keyboard);
             }
-            checkSendResponse(bot.execute(request));
+            try {
+                finalizeProgressDraft(chatId, new InputRichMessage().html(part
+                        .replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")));
+                checkSendResponse(bot.execute(request));
+            } finally {
+                activeDraftIds.remove(chatId);
+            }
             start = end;
         }
     }
@@ -159,5 +211,6 @@ class TelegramClient {
 
         bot.removeGetUpdatesListener();
         bot.shutdown();
+        if (progressBot != null) progressBot.shutdown();
     }
 }
