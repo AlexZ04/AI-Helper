@@ -49,4 +49,8 @@ public class SessionMessageMapper {
     public List<ChatMessageRequest> restoreAttachments(ObjectMapper mapper, List<SessionMessage> history) {
         return ImageMessageUtils.restoreAttachments(mapper, history);
     }
+
+    public List<ChatMessageRequest> restoreGeneratedAttachments(ObjectMapper mapper, List<SessionMessage> history) {
+        return ImageMessageUtils.restoreGeneratedAttachments(mapper, history);
+    }
 }

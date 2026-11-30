@@ -45,6 +45,9 @@ public class ToolExecutorService {
     }
 
     public String executeTool(ChatToolCall toolCall, ToolExecutionContext context) {
+        if (context.getFinalAnswer() != null) {
+            return "Вызов отменён: запрос завершён после ошибки предыдущего инструмента.";
+        }
         ChatToolFunctionCall function = toolCall.getFunction();
         if (!FUNCTION_TYPE.equals(toolCall.getType()) || function == null || !StringUtils.hasText(function.getName())) {
             return "Некорректный вызов инструмента.";
@@ -67,6 +70,8 @@ public class ToolExecutorService {
         }
 
         context.reportProgress(switch (tool.getName()) {
+            case "image_generate" -> "Создаю изображение";
+            case "speech_generate" -> "Создаю голосовое сообщение";
             case "web_search" -> "Ищу информацию в интернете";
             case "web_fetch", "web_open" -> "Читаю веб-страницу";
             case "shell_exec" -> "Выполняю команду в песочнице";

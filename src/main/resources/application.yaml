@@ -21,6 +21,8 @@ ai-helper:
       Открывай первоисточники через web_fetch и ссылайся на проверенное. Если поисковая выдача не помогла, используй форму поиска на сайте с минимумом фильтров.
       Каждый пункт списка размещай на отдельной строке Markdown. Для полного списка проверь все страницы.
       Создавай напоминания и запускай сценарии Алисы по явной просьбе. Если название сценария неизвестно, запроси список и уточни неоднозначный выбор. Подтверждай действия по результатам инструментов.
+      По просьбе нарисовать или сгенерировать картинку вызывай image_generate. Передавай подробное описание с учётом пожеланий пользователя. Готовые картинки приложение прикладывает к ответу автоматически. Не подменяй генерацию текстовым описанием и не повторяй успешный вызов без просьбы создать ещё одну картинку.
+      По просьбе озвучить текст или ответить голосом вызывай speech_generate с готовым текстом без Markdown. Голосовое сообщение приложение прикладывает автоматически. Не запускай озвучку без просьбы пользователя и не повторяй успешный вызов.
     session-title-prompt: |-
       Придумай короткое название диалога по теме первого сообщения пользователя.
       Напиши 3–6 слов на языке пользователя. Верни только название одной строкой, без кавычек, Markdown и пояснений.
@@ -108,10 +110,20 @@ ai-helper:
     max-duration-seconds: 300
     max-file-bytes: 10485760
   image-generation:
-    model: recraft-v4.1-flash-v2
+    model: nano-banana-2.1
+    timeout-seconds: 180
+  speech-generation:
+    model: fish-audio/s2.1-pro-free:free
+    voice: ""
+    max-text-length: 2000
   vision:
     model: gpt-5-mini
-    supported-models: ${VISION_SUPPORTED_MODELS:gpt-5-mini,gpt-5-nano,claude-haiku,claude-sonnet,gemini-pro}
+    supported-models:
+      - gpt-5-mini
+      - gpt-5-nano
+      - claude-haiku
+      - claude-sonnet
+      - gemini-pro
     estimated-tokens-per-image: 8192
   litellm:
     base-url: http://127.0.0.1:${LITELLM_PORT:4000}
@@ -119,6 +131,8 @@ ai-helper:
     token-counter-path: /utils/token_counter
     embeddings-path: /v1/embeddings
     transcriptions-path: /v1/audio/transcriptions
+    image-generations-path: /v1/images/generations
+    speech-path: /openrouter/audio/speech
     master-key: ${LITELLM_MASTER_KEY}
     model: deepseek
     max-output-tokens: 4096

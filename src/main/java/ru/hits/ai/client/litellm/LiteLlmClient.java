@@ -53,8 +53,18 @@ public class LiteLlmClient {
     @Value("${ai-helper.litellm.transcriptions-path}")
     private String transcriptionsPath;
 
+    @Value("${ai-helper.litellm.image-generations-path}")
+    private String imageGenerationsPath;
+
+    @Value("${ai-helper.litellm.speech-path}")
+    private String speechPath;
+
+    @Value("${ai-helper.image-generation.timeout-seconds}")
+    private int imageGenerationTimeoutSeconds;
+
     private RestClient restClient;
     private RestClient tokenCounterClient;
+    private RestClient imageGenerationClient;
 
     @PostConstruct
     void initialize() {
@@ -74,6 +84,28 @@ public class LiteLlmClient {
         tokenCounterFactory.setReadTimeout(Duration.ofSeconds(2));
         tokenCounterClient = builder.requestFactory(tokenCounterFactory)
                 .build();
+
+        JdkClientHttpRequestFactory imageGenerationFactory = new JdkClientHttpRequestFactory(httpClient);
+        imageGenerationFactory.setReadTimeout(Duration.ofSeconds(imageGenerationTimeoutSeconds));
+        imageGenerationClient = builder.requestFactory(imageGenerationFactory).build();
+    }
+
+    public ImageGenerationResponse generateImage(String model, String prompt, String size) {
+        return imageGenerationClient.post()
+                .uri(imageGenerationsPath)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(new ImageGenerationRequestBody(model, prompt, size, 1))
+                .retrieve()
+                .body(ImageGenerationResponse.class);
+    }
+
+    public byte[] generateSpeech(String model, String text, String voice) {
+        return restClient.post()
+                .uri(speechPath)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(new SpeechGenerationRequestBody(model, text, voice, "mp3"))
+                .retrieve()
+                .body(byte[].class);
     }
 
     public Optional<ChatMessageResponse> request(String modelAlias, List<ChatMessageRequest> messages,

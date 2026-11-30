@@ -5,8 +5,12 @@ import lombok.RequiredArgsConstructor;
 import lombok.Setter;
 import ru.hits.ai.application.enums.SessionPlatform;
 import ru.hits.ai.application.models.memory.MemoryResult;
+import ru.hits.ai.application.models.image.ChatImage;
+import ru.hits.ai.application.models.audio.GeneratedSpeech;
 
 import java.util.Collections;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -32,6 +36,25 @@ public class ToolExecutionContext {
 
     private final Map<String, String> activeSkills = new LinkedHashMap<>();
 
+    private final List<ChatImage> generatedImages = new ArrayList<>();
+    private final List<GeneratedSpeech> generatedSpeech = new ArrayList<>();
+
+    public void addGeneratedSpeech(GeneratedSpeech speech) {
+        generatedSpeech.add(speech);
+    }
+
+    public List<GeneratedSpeech> getGeneratedSpeech() {
+        return List.copyOf(generatedSpeech);
+    }
+
+    public void addGeneratedImage(ChatImage image) {
+        generatedImages.add(image);
+    }
+
+    public List<ChatImage> getGeneratedImages() {
+        return List.copyOf(generatedImages);
+    }
+
     private final Set<String> pendingProjectInstructions = new HashSet<>();
     private final Set<String> reviewedProjectInstructions = new HashSet<>();
 
@@ -41,6 +64,13 @@ public class ToolExecutionContext {
     @Getter
     @Setter
     private boolean modelPaymentRequired;
+
+    @Getter
+    private String finalAnswer;
+
+    public void completeRequest(String answer) {
+        finalAnswer = answer;
+    }
 
     @Setter
     private Consumer<String> progressListener = status -> {};

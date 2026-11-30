@@ -17,7 +17,6 @@ import ru.hits.ai.application.models.tool.ToolExecutionContext;
 import ru.hits.ai.application.service.image.ImageContextService;
 import ru.hits.ai.application.service.skill.SkillManagerService;
 import ru.hits.ai.application.utils.ContextUtils;
-import ru.hits.ai.application.utils.image.ImageMessageUtils;
 import ru.hits.ai.client.litellm.LiteLlmClient;
 import ru.hits.ai.domain.entity.session.ContextCompaction;
 import ru.hits.ai.domain.entity.session.SessionMessage;
@@ -85,9 +84,7 @@ public class ContextService {
                 return Optional.of(response);
             }
         }
-        String progressStatus = messages.stream().anyMatch(ImageMessageUtils::hasImages)
-                ? "Анализирую изображение и готовлю ответ" : "Думаю";
-        context.getToolContext().reportProgress(progressStatus);
+        context.getToolContext().reportProgress("Думаю");
 
         return liteLlmClient.request(model, messages, tools, maxOutputTokens, toolCallsAllowed, status -> {
             if (status == HttpStatus.PAYMENT_REQUIRED.value()) {

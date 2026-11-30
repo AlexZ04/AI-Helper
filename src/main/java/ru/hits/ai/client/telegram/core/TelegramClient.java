@@ -8,6 +8,8 @@ import com.pengrad.telegrambot.request.AnswerCallbackQuery;
 import com.pengrad.telegrambot.request.GetUpdates;
 import com.pengrad.telegrambot.request.GetFile;
 import com.pengrad.telegrambot.request.SendMessage;
+import com.pengrad.telegrambot.request.SendPhoto;
+import com.pengrad.telegrambot.request.SendVoice;
 import com.pengrad.telegrambot.request.SendMessageDraft;
 import com.pengrad.telegrambot.request.richmessages.SendRichMessage;
 import com.pengrad.telegrambot.request.richmessages.SendRichMessageDraft;
@@ -107,6 +109,22 @@ public class TelegramClient {
 
     public void sendMessage(long chatId, String text) {
         sendMessage(chatId, text, null);
+    }
+
+    public boolean sendPhoto(long chatId, byte[] image) {
+        SendResponse response = bot.execute(new SendPhoto(chatId, image));
+        if (!response.isOk()) {
+            log.warn("Telegram отклонил изображение. Код: {}", response.errorCode());
+        }
+        return response.isOk();
+    }
+
+    public boolean sendVoice(long chatId, byte[] audio) {
+        SendResponse response = bot.execute(new SendVoice(chatId, audio).fileName("speech.mp3").contentType("audio/mpeg"));
+        if (!response.isOk()) {
+            log.warn("Telegram отклонил голосовое сообщение. Код: {}", response.errorCode());
+        }
+        return response.isOk();
     }
 
     public void sendMarkdownMessage(long chatId, String markdown) {

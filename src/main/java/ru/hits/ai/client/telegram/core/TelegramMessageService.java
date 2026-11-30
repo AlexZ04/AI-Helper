@@ -9,6 +9,8 @@ import ru.hits.ai.application.enums.SessionPlatform;
 import ru.hits.ai.application.models.agent.AgentResponse;
 import ru.hits.ai.application.service.session.SessionService;
 import ru.hits.ai.client.telegram.settings.TelegramMessages;
+import ru.hits.ai.client.telegram.image.TelegramImageSender;
+import ru.hits.ai.client.telegram.voice.TelegramVoiceSender;
 
 import java.util.UUID;
 
@@ -21,6 +23,8 @@ public class TelegramMessageService {
     private final TelegramDraftService draftService;
     private final SessionService sessionService;
     private final Agent agent;
+    private final TelegramImageSender imageSender;
+    private final TelegramVoiceSender voiceSender;
 
     public void respond(long chatId, long userId, Message message) {
         AgentResponse response;
@@ -41,5 +45,7 @@ public class TelegramMessageService {
         response.getText().ifPresentOrElse(
                 reply -> client.sendMarkdownMessage(chatId, reply),
                 () -> client.sendMessage(chatId, TelegramMessages.AGENT_UNAVAILABLE));
+        imageSender.send(chatId, response.getImages());
+        voiceSender.send(chatId, response.getSpeech());
     }
 }

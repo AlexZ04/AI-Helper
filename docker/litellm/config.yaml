@@ -111,6 +111,13 @@ model_list:
     model_info:
       mode: image_generation
 
+  - model_name: nano-banana-2.1
+    litellm_params:
+      model: openrouter/google/gemini-nano-banana-2.1
+      api_key: os.environ/LLM_PROVIDER_API_KEY
+    model_info:
+      mode: image_generation
+
   - model_name: whisper-turbo
     litellm_params:
       model: openai/openai/whisper-large-v3-turbo
@@ -126,3 +133,13 @@ model_list:
 
 general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY
+  pass_through_endpoints:
+    - path: /openrouter/audio/speech
+      target: https://openrouter.ai/api/v1/audio/speech
+      auth: true
+      methods: [POST]
+      forward_headers: false
+      timeout: 90
+      headers:
+        Authorization: Bearer os.environ/LLM_PROVIDER_API_KEY
+        content-type: application/json

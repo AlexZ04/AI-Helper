@@ -72,6 +72,7 @@ public class ContextUtils {
         history.subList(nativeHistoryStart, history.size()).stream()
                 .map(storedMessage -> SessionMessageMapper.toRequest(objectMapper, storedMessage))
                 .forEach(messages::add);
+        messages.addAll(SessionMessageMapper.restoreGeneratedAttachments(objectMapper, history.subList(nativeHistoryStart, history.size())));
         messages.addAll(currentTurn);
 
         return messages;

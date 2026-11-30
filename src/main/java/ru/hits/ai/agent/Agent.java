@@ -20,6 +20,7 @@ import ru.hits.ai.application.service.session.ContextService;
 import ru.hits.ai.application.service.session.SessionHistoryService;
 import ru.hits.ai.application.service.tool.ToolExecutorService;
 import ru.hits.ai.application.utils.AgentMessageUtils;
+import ru.hits.ai.application.service.agent.AgentOutputService;
 import ru.hits.ai.client.telegram.settings.TelegramMessages;
 
 import java.util.ArrayList;
@@ -38,6 +39,7 @@ public class Agent {
     private final ContextService contextService;
     private final SessionHistoryService sessionHistoryService;
     private final ApplicationEventPublisher eventPublisher;
+    private final AgentOutputService outputService;
 
     @Value("${ai-helper.agent.retry-final-answer-prompt}")
     private String retryFinalAnswerPrompt;
@@ -69,7 +71,7 @@ public class Agent {
         toolContext.reportProgress("Подготавливаю контекст");
         SessionContext context = contextService.createContext(toolContext, message);
         List<ChatToolDefinition> tools = toolExecutorService.getToolDefinitions();
-        List<ChatMessageRequest> generatedMessages = processRequest(context, tools);
+        List<ChatMessageRequest> generatedMessages = outputService.prepareMessages(processRequest(context, tools), toolContext);
 
         List<ChatMessageRequest> newMessages = new ArrayList<>();
         newMessages.add(context.getUserMessage());
@@ -103,7 +105,7 @@ public class Agent {
         }
         toolContext.getActiveSkills().keySet().forEach(name ->
                 notifications.add(TelegramMessages.SKILL_LOADED_NOTICE.formatted(name)));
-        return new AgentResponse(answer, List.copyOf(notifications));
+        return new AgentResponse(answer, List.copyOf(notifications), toolContext.getGeneratedImages(), toolContext.getGeneratedSpeech());
     }
 
     private List<ChatMessageRequest> processRequest(SessionContext context, List<ChatToolDefinition> tools) {
@@ -132,6 +134,11 @@ public class Agent {
                 messages.add(toolResult);
             }
             context.getToolContext().finishToolRound();
+            String finalAnswer = context.getToolContext().getFinalAnswer();
+            if (finalAnswer != null) {
+                messages.add(AgentMessageUtils.createMessage(MessageRole.ASSISTANT.toApiValue(), finalAnswer));
+                break;
+            }
         }
 
         return List.copyOf(messages);
