@@ -3,6 +3,7 @@ package ru.hits.ai.client.telegram.core;
 import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.NestedExceptionUtils;
 import org.springframework.stereotype.Service;
 
 import java.util.concurrent.Executors;
@@ -65,7 +66,8 @@ public class TelegramDraftService {
                 available = client.sendProgressDraft(chatId, id, status);
             } catch (RuntimeException failure) {
                 available = false;
-                log.warn("Не удалось показать черновик Telegram");
+                log.warn("Не удалось показать черновик Telegram: причина={}",
+                        NestedExceptionUtils.getMostSpecificCause(failure).getClass().getSimpleName());
             }
         }
 

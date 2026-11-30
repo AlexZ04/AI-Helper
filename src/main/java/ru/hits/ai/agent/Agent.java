@@ -1,6 +1,7 @@
 package ru.hits.ai.agent;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -16,11 +17,12 @@ import ru.hits.ai.application.models.litellm.ChatToolCall;
 import ru.hits.ai.application.models.litellm.ChatToolDefinition;
 import ru.hits.ai.application.models.session.SessionContext;
 import ru.hits.ai.application.models.tool.ToolExecutionContext;
+import ru.hits.ai.application.service.agent.AgentOutputService;
 import ru.hits.ai.application.service.session.ContextService;
 import ru.hits.ai.application.service.session.SessionHistoryService;
 import ru.hits.ai.application.service.tool.ToolExecutorService;
 import ru.hits.ai.application.utils.AgentMessageUtils;
-import ru.hits.ai.application.service.agent.AgentOutputService;
+import ru.hits.ai.application.utils.MarketplaceAnswerFormat;
 import ru.hits.ai.client.telegram.settings.TelegramMessages;
 
 import java.util.ArrayList;
@@ -28,12 +30,18 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.regex.Pattern;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class Agent {
 
     private static final String LENGTH_FINISH_REASON = "length";
+    private static final int MAX_PROGRESS_MESSAGE_LENGTH = 320;
+    private static final Pattern PROMISE_TO_CONTINUE = Pattern.compile(
+            "(?iu)(?:^|[.!?]\\s+)(?:(?:сейчас|теперь|затем|сначала|дальше)\\s+)?"
+                    + "(?:проверю|поищу|посмотрю|открою|уточню|сверю|изучу|соберу|сравню)\\s+[^.!?]+[.!?]?$");
 
     private final ToolExecutorService toolExecutorService;
     private final ContextService contextService;
@@ -43,6 +51,12 @@ public class Agent {
 
     @Value("${ai-helper.agent.retry-final-answer-prompt}")
     private String retryFinalAnswerPrompt;
+
+    @Value("${ai-helper.agent.resume-tool-work-prompt}")
+    private String resumeToolWorkPrompt;
+
+    @Value("${ai-helper.agent.repair-marketplace-answer-prompt}")
+    private String repairMarketplaceAnswerPrompt;
 
     @Value("${ai-helper.agent.continue-answer-prompt}")
     private String continueAnswerPrompt;
@@ -110,11 +124,25 @@ public class Agent {
 
     private List<ChatMessageRequest> processRequest(SessionContext context, List<ChatToolDefinition> tools) {
         List<ChatMessageRequest> messages = new ArrayList<>();
+        boolean progressRetryUsed = false;
 
         for (int round = 0; round <= maxToolRounds; round++) {
             boolean toolCallsAllowed = round < maxToolRounds;
-            ChatMessageResponse response = contextService.request(context, messages, tools, toolCallsAllowed)
+            List<ChatMessageRequest> requestMessages = messages;
+            if (!toolCallsAllowed && !messages.isEmpty()) {
+                log.info("Достигнут лимит раундов инструментов: rounds={}", round);
+                requestMessages = appendPrompt(messages, retryFinalAnswerPrompt);
+            }
+            ChatMessageResponse response = contextService.request(context, requestMessages, tools, toolCallsAllowed)
                     .orElse(null);
+
+            if (toolCallsAllowed && !progressRetryUsed && !messages.isEmpty() && isProgressMessage(response)) {
+                progressRetryUsed = true;
+                log.info("Модель остановилась на промежуточном сообщении: round={}, finishReason={}",
+                        round, response.getFinishReason());
+                response = contextService.request(context, appendPrompt(messages, resumeToolWorkPrompt), tools, true)
+                        .orElse(response);
+            }
 
             if (response == null) {
                 break;
@@ -146,21 +174,60 @@ public class Agent {
 
     private Optional<ChatMessageRequest> resolveFinalAnswer(SessionContext context, List<ChatMessageRequest> messages,
                                                  List<ChatToolDefinition> tools, ChatMessageResponse response) {
-        if (!StringUtils.hasText(response.getContent())) {
-            List<ChatMessageRequest> retry = new ArrayList<>(messages);
-            retry.add(AgentMessageUtils.createMessage(MessageRole.USER.toApiValue(), retryFinalAnswerPrompt));
-            response = contextService.request(context, retry, tools, false)
+        if (!hasFinalText(response, messages)) {
+            log.info("Запрашиваю итоговый текст: finishReason={}, hasText={}, toolResults={}",
+                    response.getFinishReason(), StringUtils.hasText(response.getContent()),
+                    messages.stream().filter(message -> MessageRole.TOOL.toApiValue().equals(message.getRole())).count());
+            response = contextService.request(context, appendPrompt(messages, retryFinalAnswerPrompt), tools, false)
                     .orElse(null);
         }
 
-        if (response == null || !StringUtils.hasText(response.getContent())) {
+        if (!hasFinalText(response, messages)) {
             return context.getToolContext().isModelPaymentRequired()
                     ? Optional.empty() : Optional.of(unavailableFinalAnswer(messages));
         }
-        if (response.getToolCalls() != null && !response.getToolCalls().isEmpty()) {
-            return Optional.of(AgentMessageUtils.createMessage(MessageRole.ASSISTANT.toApiValue(), response.getContent()));
+        ChatMessageRequest answer = response.getToolCalls() != null && !response.getToolCalls().isEmpty()
+                ? AgentMessageUtils.createMessage(MessageRole.ASSISTANT.toApiValue(), response.getContent())
+                : finishAnswer(context, messages, tools, response);
+        return Optional.of(checkMarketplaceAnswer(context, messages, tools, answer));
+    }
+
+    private ChatMessageRequest checkMarketplaceAnswer(SessionContext context, List<ChatMessageRequest> messages,
+                                                       List<ChatToolDefinition> tools, ChatMessageRequest answer) {
+        if (!MarketplaceAnswerFormat.appliesTo(context.getToolContext(), messages)
+                || MarketplaceAnswerFormat.isComplete(answer.getContent())) {
+            return answer;
         }
-        return Optional.of(finishAnswer(context, messages, tools, response));
+
+        log.info("Запрашиваю исправление формата подборки товаров");
+        ChatMessageResponse rewritten = contextService.request(context,
+                appendPrompt(messages, repairMarketplaceAnswerPrompt), tools, false).orElse(null);
+        if (hasFinalText(rewritten, messages) && (rewritten.getToolCalls() == null || rewritten.getToolCalls().isEmpty())
+                && MarketplaceAnswerFormat.isComplete(rewritten.getContent())) {
+            return AgentMessageUtils.createAssistantMessage(rewritten);
+        }
+        return AgentMessageUtils.createMessage(MessageRole.ASSISTANT.toApiValue(), TelegramMessages.SHOPPING_ANSWER_UNAVAILABLE);
+    }
+
+    private List<ChatMessageRequest> appendPrompt(List<ChatMessageRequest> messages, String prompt) {
+        List<ChatMessageRequest> request = new ArrayList<>(messages);
+        request.add(AgentMessageUtils.createMessage(MessageRole.USER.toApiValue(), prompt));
+        return request;
+    }
+
+    private boolean hasFinalText(ChatMessageResponse response, List<ChatMessageRequest> messages) {
+        return response != null && StringUtils.hasText(response.getContent())
+                && (messages.isEmpty() || !isProgressMessage(response));
+    }
+
+    private boolean isProgressMessage(ChatMessageResponse response) {
+        if (response == null || (response.getToolCalls() != null && !response.getToolCalls().isEmpty())
+                || !StringUtils.hasText(response.getContent())) {
+            return false;
+        }
+        String text = response.getContent().strip();
+        return text.length() <= MAX_PROGRESS_MESSAGE_LENGTH && text.lines().count() == 1
+                && PROMISE_TO_CONTINUE.matcher(text).find();
     }
 
     private ChatMessageRequest unavailableFinalAnswer(List<ChatMessageRequest> messages) {

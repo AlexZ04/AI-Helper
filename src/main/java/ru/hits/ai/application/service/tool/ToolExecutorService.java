@@ -73,6 +73,8 @@ public class ToolExecutorService {
             case "image_generate" -> "Создаю изображение";
             case "speech_generate" -> "Создаю голосовое сообщение";
             case "web_search" -> "Ищу информацию в интернете";
+            case "marketplace_api_search" -> "Ищу товары на маркетплейсе";
+            case "marketplace_product_details" -> "Проверяю карточку товара";
             case "web_fetch", "web_open" -> "Читаю веб-страницу";
             case "shell_exec" -> "Выполняю команду в песочнице";
             case "read_file", "list_dir", "stat", "read_agent_instructions" -> "Читаю файлы проекта";
