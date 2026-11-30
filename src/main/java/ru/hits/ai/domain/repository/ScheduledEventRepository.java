@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import ru.hits.ai.domain.entity.scheduler.ScheduledEvent;
 import ru.hits.ai.application.enums.SessionPlatform;
+import ru.hits.ai.application.enums.NbaTeam;
 
 import java.time.Instant;
 import java.util.List;
@@ -17,11 +18,16 @@ public interface ScheduledEventRepository extends JpaRepository<ScheduledEvent, 
 
     List<ScheduledEvent> findByActiveTrueAndNextRunAtLessThanEqualOrderByNextRunAtAscIdAsc(Instant now, Pageable pageable);
 
-    Slice<ScheduledEvent> findByPlatformAndPlatformUserIdOrderByCreatedAtDescIdAsc(
+    Slice<ScheduledEvent> findByPlatformAndPlatformUserIdAndCalendarEventIsNullOrderByCreatedAtDescIdAsc(
             SessionPlatform platform, String platformUserId, Pageable pageable);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    Optional<ScheduledEvent> findLockedByIdAndPlatformAndPlatformUserId(UUID id, SessionPlatform platform, String platformUserId);
+    Optional<ScheduledEvent> findLockedByIdAndPlatformAndPlatformUserIdAndCalendarEventIsNull(
+            UUID id, SessionPlatform platform, String platformUserId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    List<ScheduledEvent> findLockedByCalendarEvent_TeamAndPlatformAndPlatformUserId(
+            NbaTeam team, SessionPlatform platform, String platformUserId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<ScheduledEvent> findLockedById(UUID id);

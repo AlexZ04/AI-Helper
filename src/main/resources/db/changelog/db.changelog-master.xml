@@ -15,5 +15,6 @@
     <include file="db/changelog/007-recurring-reminders.xml"/>
     <include file="db/changelog/008-nba-calendars.xml"/>
     <include file="db/changelog/009-message-images.xml"/>
+    <include file="db/changelog/010-calendar-reminders.xml"/>
 
 </databaseChangeLog>

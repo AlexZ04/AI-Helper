@@ -8,6 +8,7 @@ import lombok.experimental.Accessors;
 import ru.hits.ai.application.enums.ReminderContentType;
 import ru.hits.ai.application.enums.ReminderScheduleType;
 import ru.hits.ai.application.enums.SessionPlatform;
+import ru.hits.ai.domain.entity.calendar.CalendarEvent;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -30,6 +31,10 @@ public class ScheduledEvent {
 
     @Column(nullable = false)
     private String platformUserId;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "calendar_event_id", updatable = false)
+    private CalendarEvent calendarEvent;
 
     @Column(nullable = false, columnDefinition = "text")
     private String text;

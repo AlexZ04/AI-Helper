@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="
+          http://www.liquibase.org/xml/ns/dbchangelog
+          https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.9.xsd">
+
+    <changeSet id="010-calendar-reminders" author="a.zinovjev">
+        <addColumn tableName="calendar_subscriptions">
+            <column name="notify_minutes_before" type="int"/>
+        </addColumn>
+
+        <addColumn tableName="scheduled_events">
+            <column name="calendar_event_id" type="uuid"/>
+        </addColumn>
+
+        <addForeignKeyConstraint baseTableName="scheduled_events" baseColumnNames="calendar_event_id"
+                                 referencedTableName="calendar_events" referencedColumnNames="id"
+                                 constraintName="fk_scheduled_events_calendar_event"/>
+
+        <addUniqueConstraint tableName="scheduled_events" columnNames="calendar_event_id, platform, platform_user_id"
+                             constraintName="uq_scheduled_events_calendar_recipient"/>
+    </changeSet>
+
+</databaseChangeLog>

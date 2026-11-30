@@ -28,6 +28,7 @@ public class CalendarSnapshotService {
 
     private final CalendarScheduleRepository schedules;
     private final CalendarEventRepository events;
+    private final CalendarReminderService reminders;
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public boolean claimSync(NbaTeam team, Instant attempt, Duration minInterval) {
@@ -67,6 +68,7 @@ public class CalendarSnapshotService {
                     .forEach(event -> event.setStatus(CalendarGameStatus.REMOVED));
         }
         schedule.setLastSuccessfulSyncAt(syncedAt).setLastError(null);
+        reminders.refreshTeamReminders(team, syncedAt);
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)

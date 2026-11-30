@@ -35,7 +35,7 @@ public class ReminderManagementService {
         if (page < 0 || page > 10_000) {
             throw new IllegalArgumentException("Номер страницы должен быть от 0 до 10000.");
         }
-        return repository.findByPlatformAndPlatformUserIdOrderByCreatedAtDescIdAsc(
+        return repository.findByPlatformAndPlatformUserIdAndCalendarEventIsNullOrderByCreatedAtDescIdAsc(
                 SessionPlatform.TELEGRAM, platformUserId, PageRequest.of(page, 10));
     }
 
@@ -56,7 +56,7 @@ public class ReminderManagementService {
     }
 
     private Optional<ScheduledEvent> findLockedActiveReminderForRecipient(String platformUserId, UUID id) {
-        return repository.findLockedByIdAndPlatformAndPlatformUserId(id, SessionPlatform.TELEGRAM, platformUserId)
+        return repository.findLockedByIdAndPlatformAndPlatformUserIdAndCalendarEventIsNull(id, SessionPlatform.TELEGRAM, platformUserId)
                 .filter(ScheduledEvent::isActive);
     }
 

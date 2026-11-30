@@ -42,6 +42,12 @@ public class ReminderExecutor {
     }
 
     private void deliverEventToUser(ScheduledEvent event) {
+        if (event.getCalendarEvent() != null && (event.getCalendarEvent().getStartsAt() == null
+                || !event.getCalendarEvent().getStartsAt().isAfter(Instant.now()))) {
+            event.setActive(false).setUpdatedAt(Instant.now());
+            return;
+        }
+
         ScheduledEventExecution eventToExecute = executionsRepository.findByEventIdAndScheduledAt(event.getId(), event.getPlannedRunAt())
                 .orElseGet(() -> new ScheduledEventExecution()
                         .setEvent(event)
@@ -54,11 +60,11 @@ public class ReminderExecutor {
             return;
         }
 
-        String eventText = eventToExecute.getDeliveryText();
+        String eventText = event.getCalendarEvent() == null ? eventToExecute.getDeliveryText() : event.getText();
         if (eventText == null) {
             eventText = contentGenerator.generateTextToRemind(event).orElse(null);
-            eventToExecute.setDeliveryText(eventText);
         }
+        eventToExecute.setDeliveryText(eventText);
 
         int responseCode = eventText == null ? 502 : sendEvent(event, eventText);
 

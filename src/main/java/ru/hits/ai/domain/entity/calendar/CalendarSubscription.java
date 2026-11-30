@@ -44,6 +44,8 @@ public class CalendarSubscription {
     @Column(nullable = false, length = 64)
     private String timezone;
 
+    private Integer notifyMinutesBefore;
+
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 }
