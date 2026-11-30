@@ -206,7 +206,8 @@ public class Agent {
                 && MarketplaceAnswerFormat.isComplete(rewritten.getContent())) {
             return AgentMessageUtils.createAssistantMessage(rewritten);
         }
-        return AgentMessageUtils.createMessage(MessageRole.ASSISTANT.toApiValue(), TelegramMessages.SHOPPING_ANSWER_UNAVAILABLE);
+        log.info("Формат подборки не удалось исправить, отправляю исходный ответ");
+        return answer;
     }
 
     private List<ChatMessageRequest> appendPrompt(List<ChatMessageRequest> messages, String prompt) {

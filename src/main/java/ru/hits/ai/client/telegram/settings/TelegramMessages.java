@@ -25,8 +25,6 @@ public class TelegramMessages {
     public final String AGENT_FINAL_ANSWER_UNAVAILABLE =
             "Агент дошёл до обработки результатов инструментов, но итоговый ответ модели получить не удалось.";
     public final String AGENT_ANSWER_INCOMPLETE = "Ответ прервался. Выше — часть, которую удалось получить.";
-    public final String SHOPPING_ANSWER_UNAVAILABLE =
-            "Поиск завершён, но модель не смогла оформить проверяемую подборку со ссылками и статусом отзывов.";
     public final String MEMORY_UPDATED_NOTICE = "Память обновлена";
     public final String SKILL_LOADED_NOTICE = "Загружен скилл: %s";
 

@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import ru.hits.ai.agent.tool.Tool;
+import ru.hits.ai.application.enums.ReefMarketplace;
 import ru.hits.ai.application.models.litellm.ChatToolCall;
 import ru.hits.ai.application.models.litellm.ChatToolDefinition;
 import ru.hits.ai.application.models.litellm.ChatToolFunctionCall;
@@ -73,7 +74,9 @@ public class ToolExecutorService {
             case "image_generate" -> "Создаю изображение";
             case "speech_generate" -> "Создаю голосовое сообщение";
             case "web_search" -> "Ищу информацию в интернете";
-            case "marketplace_api_search" -> "Ищу товары на маркетплейсе";
+            case "marketplace_api_search" -> ReefMarketplace.findByEngine(arguments.path("marketplace").asString(""))
+                    .map(marketplace -> "Ищу товары " + marketplace.getSearchLocation())
+                    .orElse("Ищу товары на маркетплейсах");
             case "marketplace_product_details" -> "Проверяю карточку товара";
             case "web_fetch", "web_open" -> "Читаю веб-страницу";
             case "shell_exec" -> "Выполняю команду в песочнице";

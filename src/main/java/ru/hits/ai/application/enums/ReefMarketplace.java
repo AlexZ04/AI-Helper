@@ -10,15 +10,16 @@ import java.util.regex.Pattern;
 @Getter
 @RequiredArgsConstructor
 public enum ReefMarketplace {
-    WILDBERRIES("wildberries", "product/detail", "product/reviews", "product_id",
+    WILDBERRIES("wildberries", "на Wildberries", "product/detail", "product/reviews", "product_id",
             "https://www.wildberries.ru/catalog/%s/detail.aspx",
             Pattern.compile("https://(?:www\\.)?wildberries\\.ru/catalog/([1-9][0-9]{0,18})/detail\\.aspx")),
-    OZON("ozon", "product", "reviews", "sku", "https://www.ozon.ru/product/%s/",
+    OZON("ozon", "на Ozon", "product", "reviews", "sku", "https://www.ozon.ru/product/%s/",
             Pattern.compile("https://(?:www\\.)?ozon\\.ru/product/(?:[a-zA-Z0-9%_-]+-)?([1-9][0-9]{0,18})/?")),
-    YANDEX_MARKET("yandex-market", "product/detail", null, "product_id", null,
+    YANDEX_MARKET("yandex-market", "на Яндекс Маркете", "product/detail", null, "product_id", null,
             Pattern.compile("https://market\\.yandex\\.ru/card/[^/?#\\s]+/([1-9][0-9]{0,18})/?"));
 
     private final String engine;
+    private final String searchLocation;
     private final String detailsAction;
     private final String reviewsAction;
     private final String productIdField;
