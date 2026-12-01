@@ -36,6 +36,9 @@ public class TelegramClient {
 
     private final TelegramBaseSettings settings;
 
+    @Value("${ai-helper.telegram.enabled:true}")
+    private boolean enabled;
+
     @Value("${ai-helper.telegram.bot-token}")
     private String token;
 
@@ -49,6 +52,9 @@ public class TelegramClient {
 
     @PostConstruct
     void initialize() {
+        if (!enabled) {
+            return;
+        }
         if (token.isBlank() || !token.matches("[0-9]+:[A-Za-z0-9_-]+")) {
             throw new IllegalArgumentException("Укажите корректный TELEGRAM_BOT_TOKEN");
         }
@@ -203,6 +209,9 @@ public class TelegramClient {
     }
 
     public int sendReminder(long chatId, String text) {
+        if (!isConfigured()) {
+            return 503;
+        }
         SendResponse response = bot.execute(new SendMessage(chatId, text));
         return response.isOk() ? 0 : (response.errorCode() > 0 ? response.errorCode() : 503);
     }

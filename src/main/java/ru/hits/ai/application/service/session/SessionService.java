@@ -49,6 +49,16 @@ public class SessionService {
                 .setSession(session));
     }
 
+    @Transactional
+    public Optional<Session> activateLatestSession(SessionPlatform platform, String platformUserId) {
+        return sessionRepository.findAllByOrderByUpdatedAtDescIdAsc(PageRequest.of(0, 1)).getContent()
+                .stream().findFirst()
+                .map(latest -> {
+                    activeSessionRepository.save(findActiveSelection(platform, platformUserId).setSession(latest));
+                    return latest;
+                });
+    }
+
     @Transactional(readOnly = true)
     public Slice<Session> findSessionsByRecentActivity(int pageNumber, int pageSize) {
         return sessionRepository.findAllByOrderByUpdatedAtDescIdAsc(PageRequest.of(pageNumber, pageSize));

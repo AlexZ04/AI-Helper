@@ -1,7 +1,6 @@
 package ru.hits.ai.application.utils;
 
 import lombok.experimental.UtilityClass;
-import ru.hits.ai.application.enums.SessionPlatform;
 import ru.hits.ai.application.models.scheduler.ReminderPatch;
 import ru.hits.ai.application.models.tool.ToolExecutionContext;
 import ru.hits.ai.domain.entity.scheduler.ScheduledEvent;
@@ -16,10 +15,8 @@ import java.util.UUID;
 @UtilityClass
 public class ReminderToolSupportUtility {
 
-    public boolean hasTelegramRecipient(ToolExecutionContext context) {
-        return context.getPlatform() == SessionPlatform.TELEGRAM && context.getPlatformUserId() != null
-                && context.getPlatformUserId().matches("[1-9][0-9]{0,15}");
-    }
+    public final String RECIPIENT_REQUIRED = "Напоминания доставляются в личный чат Telegram, но чат получателя не определён. "
+            + "Авторизуйтесь в боте или задайте идентификатор чата в ai-helper.cli.telegram-user-id.";
 
     public Map<String, Object> buildReminderFields() {
         return Map.of(

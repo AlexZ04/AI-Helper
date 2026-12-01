@@ -5,15 +5,18 @@ import org.springframework.stereotype.Component;
 import ru.hits.ai.agent.tool.Tool;
 import ru.hits.ai.application.models.tool.ToolExecutionContext;
 import ru.hits.ai.application.service.scheduler.ReminderManagementService;
+import ru.hits.ai.application.service.scheduler.ReminderRecipientService;
 import ru.hits.ai.application.utils.ReminderToolSupportUtility;
 import tools.jackson.databind.JsonNode;
 
 import java.util.Map;
+import java.util.Optional;
 
 @Component
 @RequiredArgsConstructor
 public class ReminderListTool implements Tool {
 
+    private final ReminderRecipientService recipientService;
     private final ReminderManagementService reminderManagementService;
 
     @Override
@@ -33,13 +36,14 @@ public class ReminderListTool implements Tool {
 
     @Override
     public String execute(JsonNode arguments, ToolExecutionContext context) {
-        if (!ReminderToolSupportUtility.hasTelegramRecipient(context)) {
-            return "Напоминания доступны из личного чата Telegram.";
+        Optional<String> recipient = recipientService.resolveTelegramUserId(context);
+        if (recipient.isEmpty()) {
+            return ReminderToolSupportUtility.RECIPIENT_REQUIRED;
         }
 
         try {
             int page = ReminderToolSupportUtility.parsePageNumber(arguments);
-            var result = reminderManagementService.listRemindersForRecipient(context.getPlatformUserId(), page);
+            var result = reminderManagementService.listRemindersForRecipient(recipient.get(), page);
             if (result.isEmpty()) {
                 return "На этой странице напоминаний нет.";
             }

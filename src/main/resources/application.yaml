@@ -101,6 +101,7 @@ ai-helper:
     container: ai-helper-sandbox
     docker-context: "${DOCKER_CONTEXT:}"
   scheduler:
+    enabled: true
     poll-delay: PT1M
     retry-delay-seconds: 120
     max-attempts: 3
@@ -149,6 +150,7 @@ ai-helper:
     model: deepseek
     max-output-tokens: 4096
   telegram:
+    enabled: true
     bot-token: ${TELEGRAM_BOT_TOKEN:}
     agent-key: ${AGENT_ACCESS_KEY:}
     api-base-url: https://api.telegram.org
@@ -157,6 +159,12 @@ ai-helper:
     retry-delay-seconds: 3
     max-login-attempts: 5
     login-window-seconds: 600
+  cli:
+    enabled: false
+    ansi: auto
+    telegram-user-id: "${CLI_TELEGRAM_USER_ID:}"
+    history-file: "${user.home}/.ai-helper/history"
+    output-directory: "${user.home}/.ai-helper/output"
 
 management:
   endpoint:
