@@ -134,6 +134,16 @@ model_list:
 general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY
   pass_through_endpoints:
+    - path: /media/videos
+      target: https://openrouter.ai/api/v1/videos
+      auth: true
+      methods: [GET, POST]
+      include_subpath: true
+      forward_headers: false
+      timeout: 90
+      headers:
+        Authorization: Bearer os.environ/LLM_PROVIDER_API_KEY
+        content-type: application/json
     - path: /openrouter/audio/speech
       target: https://openrouter.ai/api/v1/audio/speech
       auth: true

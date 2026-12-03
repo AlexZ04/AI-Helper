@@ -47,7 +47,7 @@ public class ToolExecutorService {
 
     public String executeTool(ChatToolCall toolCall, ToolExecutionContext context) {
         if (context.getFinalAnswer() != null) {
-            return "Вызов отменён: запрос завершён после ошибки предыдущего инструмента.";
+            return "Вызов отменён: запрос уже завершён предыдущим инструментом.";
         }
         ChatToolFunctionCall function = toolCall.getFunction();
         if (!FUNCTION_TYPE.equals(toolCall.getType()) || function == null || !StringUtils.hasText(function.getName())) {
@@ -73,6 +73,8 @@ public class ToolExecutorService {
         context.reportProgress(switch (tool.getName()) {
             case "image_generate" -> "Создаю изображение";
             case "speech_generate" -> "Создаю голосовое сообщение";
+            case "video_generate" -> "Запускаю генерацию видео";
+            case "video_status" -> "Проверяю генерацию видео";
             case "web_search" -> "Ищу информацию в интернете";
             case "marketplace_api_search" -> ReefMarketplace.findByEngine(arguments.path("marketplace").asString(""))
                     .map(marketplace -> "Ищу товары " + marketplace.getSearchLocation())

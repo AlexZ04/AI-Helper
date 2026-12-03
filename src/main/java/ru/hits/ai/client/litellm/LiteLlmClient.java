@@ -59,6 +59,9 @@ public class LiteLlmClient {
     @Value("${ai-helper.litellm.speech-path}")
     private String speechPath;
 
+    @Value("${ai-helper.litellm.videos-path}")
+    private String videosPath;
+
     @Value("${ai-helper.image-generation.timeout-seconds}")
     private int imageGenerationTimeoutSeconds;
 
@@ -88,6 +91,30 @@ public class LiteLlmClient {
         JdkClientHttpRequestFactory imageGenerationFactory = new JdkClientHttpRequestFactory(httpClient);
         imageGenerationFactory.setReadTimeout(Duration.ofSeconds(imageGenerationTimeoutSeconds));
         imageGenerationClient = builder.requestFactory(imageGenerationFactory).build();
+    }
+
+    public VideoGenerationResponse createVideo(VideoGenerationRequestBody request) {
+        return restClient.post().uri(videosPath)
+                .contentType(MediaType.APPLICATION_JSON).body(request)
+                .retrieve().body(VideoGenerationResponse.class);
+    }
+
+    public VideoGenerationResponse getVideo(String id) {
+        return restClient.get().uri(videosPath + "/{id}", id)
+                .retrieve().body(VideoGenerationResponse.class);
+    }
+
+    public byte[] downloadVideo(String id, int maxBytes) {
+        return restClient.get().uri(videosPath + "/{id}/content", id)
+                .exchange((request, response) -> {
+                    if (!response.getStatusCode().is2xxSuccessful()) {
+                        throw new RestClientResponseException("Ошибка скачивания видео", response.getStatusCode(),
+                                response.getStatusText(), response.getHeaders(), null, null);
+                    }
+                    byte[] video = response.getBody().readNBytes(maxBytes + 1);
+                    if (video.length > maxBytes) throw new RestClientException("Видео превышает допустимый размер");
+                    return video;
+                });
     }
 
     public ImageGenerationResponse generateImage(String model, String prompt, String size) {

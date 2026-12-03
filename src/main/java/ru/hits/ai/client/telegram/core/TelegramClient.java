@@ -10,6 +10,7 @@ import com.pengrad.telegrambot.request.GetFile;
 import com.pengrad.telegrambot.request.SendMessage;
 import com.pengrad.telegrambot.request.SendPhoto;
 import com.pengrad.telegrambot.request.SendVoice;
+import com.pengrad.telegrambot.request.SendVideo;
 import com.pengrad.telegrambot.request.SendMessageDraft;
 import com.pengrad.telegrambot.request.richmessages.SendRichMessage;
 import com.pengrad.telegrambot.request.richmessages.SendRichMessageDraft;
@@ -129,6 +130,23 @@ public class TelegramClient {
         SendResponse response = bot.execute(new SendVoice(chatId, audio).fileName("speech.mp3").contentType("audio/mpeg"));
         if (!response.isOk()) {
             log.warn("Telegram отклонил голосовое сообщение. Код: {}", response.errorCode());
+        }
+        return response.isOk();
+    }
+
+    public boolean sendVideo(long chatId, String url, String caption) {
+        SendResponse response = bot.execute(new SendVideo(chatId, url).caption(caption).supportsStreaming(true));
+        if (!response.isOk()) {
+            log.warn("Telegram отклонил видео. Код: {}", response.errorCode());
+        }
+        return response.isOk();
+    }
+
+    public boolean sendVideo(long chatId, byte[] video, String caption) {
+        SendResponse response = bot.execute(new SendVideo(chatId, video).fileName("generated.mp4")
+                .contentType("video/mp4").caption(caption).supportsStreaming(true));
+        if (!response.isOk()) {
+            log.warn("Telegram отклонил видео. Код: {}", response.errorCode());
         }
         return response.isOk();
     }

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.9.xsd">
+    <changeSet id="010-video-generation" author="ai-helper">
+        <createTable tableName="video_generation_jobs">
+            <column name="id" type="uuid"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="session_id" type="uuid"><constraints nullable="false"/></column>
+            <column name="owner_id" type="varchar(255)"><constraints nullable="false"/></column>
+            <column name="chat_id" type="bigint"><constraints nullable="false"/></column>
+            <column name="model" type="varchar(255)"><constraints nullable="false"/></column>
+            <column name="prompt" type="text"><constraints nullable="false"/></column>
+            <column name="provider_job_id" type="varchar(255)"/>
+            <column name="status" type="varchar(16)"><constraints nullable="false"/></column>
+            <column name="next_poll_at" type="timestamptz"><constraints nullable="false"/></column>
+            <column name="created_at" type="timestamptz"><constraints nullable="false"/></column>
+            <column name="delivery_attempts" type="int"><constraints nullable="false"/></column>
+            <column name="error_message" type="text"/>
+        </createTable>
+        <createIndex tableName="video_generation_jobs" indexName="idx_video_generation_due">
+            <column name="status"/><column name="next_poll_at"/>
+        </createIndex>
+        <createIndex tableName="video_generation_jobs" indexName="idx_video_generation_owner">
+            <column name="owner_id"/><column name="created_at"/>
+        </createIndex>
+        <rollback><dropTable tableName="video_generation_jobs"/></rollback>
+    </changeSet>
+</databaseChangeLog>
