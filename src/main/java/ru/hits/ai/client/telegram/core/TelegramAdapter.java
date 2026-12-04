@@ -16,6 +16,7 @@ import ru.hits.ai.application.enums.SessionPlatform;
 import ru.hits.ai.application.models.command.AgentCommandResult;
 import ru.hits.ai.application.models.command.AgentCommandSelection;
 import ru.hits.ai.application.service.command.AgentCommandService;
+import ru.hits.ai.application.service.github.GitHubSetupService;
 import ru.hits.ai.application.service.session.SessionService;
 import ru.hits.ai.client.telegram.service.TelegramAccessService;
 import ru.hits.ai.client.telegram.settings.TelegramBaseSettings;
@@ -25,6 +26,7 @@ import java.security.MessageDigest;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 import static ru.hits.ai.client.telegram.settings.TelegramMessages.*;
 
@@ -49,6 +51,7 @@ public class TelegramAdapter {
     private final TelegramClient client;
     private final AgentCommandService agentCommandService;
     private final SessionService sessionService;
+    private final GitHubSetupService gitHubSetupService;
     private final TelegramAccessService telegramAccessService;
     private final TelegramBaseSettings settings;
     private final TelegramMessageService messageService;
@@ -83,6 +86,12 @@ public class TelegramAdapter {
         if (isUserAuthorized(userId)) {
             if (isAgentKey(text)) {
                 client.sendMessage(chatId, ACCESS_GRANTED);
+                return;
+            }
+            Optional<String> intercepted = gitHubSetupService.intercept(SessionPlatform.TELEGRAM,
+                    Long.toString(userId), text);
+            if (intercepted.isPresent()) {
+                client.sendMessage(chatId, intercepted.get());
                 return;
             }
             AgentCommands buttonCommand = COMMANDS_BY_LABEL.get(text);

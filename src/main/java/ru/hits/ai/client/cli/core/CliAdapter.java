@@ -7,6 +7,7 @@ import ru.hits.ai.application.enums.SessionPlatform;
 import ru.hits.ai.application.models.command.AgentCommandResult;
 import ru.hits.ai.application.models.command.AgentCommandSelection;
 import ru.hits.ai.application.service.command.AgentCommandService;
+import ru.hits.ai.application.service.github.GitHubSetupService;
 import ru.hits.ai.application.service.session.SessionService;
 import ru.hits.ai.client.cli.settings.CliMessages;
 import ru.hits.ai.client.cli.settings.CliSettings;
@@ -14,6 +15,7 @@ import ru.hits.ai.client.telegram.settings.TelegramMessages;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.regex.Pattern;
 
 @Service
@@ -25,11 +27,17 @@ public class CliAdapter {
     private final AgentCommandService agentCommandService;
     private final CliMessageService messageService;
     private final SessionService sessionService;
+    private final GitHubSetupService gitHubSetupService;
 
     private List<AgentCommandSelection> options = List.of();
 
     public void handle(CliTerminal terminal, String input) {
         String text = input.strip();
+        Optional<String> intercepted = gitHubSetupService.intercept(SessionPlatform.CLI, CliSettings.USER_ID, text);
+        if (intercepted.isPresent()) {
+            terminal.println(intercepted.get());
+            return;
+        }
         List<AgentCommandSelection> pending = options;
         options = List.of();
         if (text.startsWith("/")) {

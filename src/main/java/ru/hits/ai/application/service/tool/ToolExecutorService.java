@@ -80,6 +80,7 @@ public class ToolExecutorService {
                     .map(marketplace -> "Ищу товары " + marketplace.getSearchLocation())
                     .orElse("Ищу товары на маркетплейсах");
             case "marketplace_product_details" -> "Проверяю карточку товара";
+            case "github_repos", "github_issues", "github_pull_requests", "github_commits", "github_contents" -> "Запрашиваю GitHub";
             case "web_fetch", "web_open" -> "Читаю веб-страницу";
             case "shell_exec" -> "Выполняю команду в песочнице";
             case "read_file", "list_dir", "stat", "read_agent_instructions" -> "Читаю файлы проекта";
