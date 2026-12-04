@@ -25,13 +25,15 @@ public class MemoryUpdateTool implements Tool {
 
     @Override
     public String getDescription() {
-        return "Заменяет содержимое устаревшей записи памяти. Используй UUID, полученный при поиске памяти в ходе обработки текущего запроса пользователя.";
+        return "Заменяет содержимое устаревшей записи памяти. Сначала прочитай запись через memory_get, memory_search "
+                + "или memory_list в текущем запросе. Явной просьбы пользователя обновить факт достаточно; "
+                + "не требуй повторного подтверждения. ID_NOT_VERIFIED означает необходимость прочитать запись, а не получить согласие.";
     }
 
     @Override
     public Map<String, Object> getParameters() {
         return support.objectSchema(Map.of(
-                "id", support.field("string", "UUID существующей записи, полученный при поиске в памяти."),
+                "id", support.field("string", "UUID существующей записи, прочитанной через memory_get, memory_search или memory_list в текущем запросе."),
                 "content", support.field("string", "Полная формулировка обновлённого факта на основе подтверждённых сведений.")
         ), "id", "content");
     }

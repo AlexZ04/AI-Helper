@@ -66,6 +66,15 @@ public class LongTermMemoryService {
         return prepareMemory(content, (text, embedding) -> updateMemory(sessionId, id, text, embedding));
     }
 
+    public MemoryResult get(UUID id) {
+        if (id == null) {
+            return MemoryResult.createMemoryResultWithStatus(MemoryStatus.INVALID_ARGUMENTS);
+        }
+        return repository.findById(id)
+                .map(memory -> result(MemoryStatus.RESULTS, memory))
+                .orElseGet(() -> MemoryResult.createMemoryResultWithStatus(MemoryStatus.NOT_FOUND));
+    }
+
     public MemoryResult delete(UUID id) {
         if (!repository.tryLockWrites()) {
             return MemoryResult.createMemoryResultWithStatus(MemoryStatus.BUSY);

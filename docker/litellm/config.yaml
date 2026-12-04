@@ -1,4 +1,12 @@
 model_list:
+  - model_name: video-gateway
+    litellm_params:
+      model: media/video
+      num_retries: 0
+  - model_name: speech-gateway
+    litellm_params:
+      model: media/speech
+      num_retries: 0
   - model_name: deepseek
     litellm_params:
       model: openrouter/deepseek/deepseek-v4-flash
@@ -131,25 +139,16 @@ model_list:
       model: openrouter/baai/bge-m3
       api_key: os.environ/LLM_PROVIDER_API_KEY
 
+litellm_settings:
+  custom_provider_map:
+    - provider: media
+      custom_handler: media_provider.media_gateway
+  success_callback: ["otel"]
+  failure_callback: ["otel"]
+  callback_settings:
+    otel:
+      message_logging: false
+  turn_off_message_logging: true
+
 general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY
-  pass_through_endpoints:
-    - path: /media/videos
-      target: https://openrouter.ai/api/v1/videos
-      auth: true
-      methods: [GET, POST]
-      include_subpath: true
-      forward_headers: false
-      timeout: 90
-      headers:
-        Authorization: Bearer os.environ/LLM_PROVIDER_API_KEY
-        content-type: application/json
-    - path: /openrouter/audio/speech
-      target: https://openrouter.ai/api/v1/audio/speech
-      auth: true
-      methods: [POST]
-      forward_headers: false
-      timeout: 90
-      headers:
-        Authorization: Bearer os.environ/LLM_PROVIDER_API_KEY
-        content-type: application/json

@@ -24,20 +24,92 @@ services:
       retries: 12
       start_period: 15s
 
+  gateway-db:
+    image: pgvector/pgvector:0.8.7-pg17-bookworm
+    restart: "no"
+    entrypoint: ["/bin/sh", "/prepare-gateway.sh"]
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ai_helper}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the root .env}
+    volumes:
+      - ./postgres/prepare-gateway.sh:/prepare-gateway.sh:ro
+    networks: [infrastructure]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   litellm:
     image: ghcr.io/berriai/litellm:v1.106.8
     restart: unless-stopped
+    entrypoint: ["python", "/app/gateway-start.py"]
     command: ["--config", "/app/proxy_config.yaml", "--host", "0.0.0.0", "--port", "4000"]
     environment:
       LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?Set LITELLM_MASTER_KEY in the root .env}
       LLM_PROVIDER_API_KEY: ${LLM_PROVIDER_API_KEY:-}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the root .env}
+      LITELLM_SALT_KEY: ${LITELLM_SALT_KEY:?Run scripts/start-infrastructure.ps1}
+      UI_USERNAME: admin
+      UI_PASSWORD: ${LITELLM_UI_PASSWORD:?Run scripts/start-infrastructure.ps1}
+      OTEL_EXPORTER: otlp_http
+      OTEL_ENDPOINT: http://phoenix:6006/v1/traces
+      OTEL_SERVICE_NAME: ai-helper-gateway
+      OTEL_RESOURCE_ATTRIBUTES: openinference.project.name=ai-helper
     ports:
       - "127.0.0.1:${LITELLM_PORT:-4000}:4000"
     volumes:
       - ./litellm/config.yaml:/app/proxy_config.yaml:ro
+      - ./litellm/start.py:/app/gateway-start.py:ro
+      - ./litellm/media_provider.py:/app/media_provider.py:ro
     networks: [infrastructure, provider]
+    depends_on:
+      gateway-db:
+        condition: service_completed_successfully
+      media-adapter:
+        condition: service_healthy
     healthcheck:
       test: [CMD, python, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:4000/health/readiness', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 120s
+
+  media-adapter:
+    image: ghcr.io/berriai/litellm:v1.106.8
+    restart: unless-stopped
+    entrypoint: ["python", "-m", "uvicorn"]
+    command: ["media_adapter:app", "--app-dir", "/app/media", "--host", "0.0.0.0", "--port", "8080", "--no-access-log"]
+    environment:
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?Set LITELLM_MASTER_KEY in the root .env}
+      LLM_PROVIDER_API_KEY: ${LLM_PROVIDER_API_KEY:-}
+    volumes:
+      - ./litellm/media_adapter.py:/app/media/media_adapter.py:ro
+      - media_accounting_data:/data
+    networks: [infrastructure, provider]
+    healthcheck:
+      test: [CMD, python, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:8080/health', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 15s
+
+  phoenix:
+    image: arizephoenix/phoenix:22.1.0
+    restart: unless-stopped
+    environment:
+      PHOENIX_WORKING_DIR: /data
+      PHOENIX_ENABLE_AUTH: "false"
+      PHOENIX_TELEMETRY_ENABLED: "false"
+      PHOENIX_DEFAULT_RETENTION_POLICY_DAYS: "7"
+    ports:
+      - "127.0.0.1:6006:6006"
+    volumes:
+      - phoenix_data:/data
+      - ./phoenix/configure-retention.py:/opt/ai-helper/configure-retention.py:ro
+    networks: [infrastructure, dashboard_host]
+    healthcheck:
+      test: [CMD, python, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:6006/healthz', timeout=2).close()"]
       interval: 5s
       timeout: 3s
       retries: 12
@@ -73,8 +145,11 @@ networks:
   infrastructure:
     internal: true
   postgres_host: {}
+  dashboard_host: {}
   provider: {}
 
 volumes:
   postgres_local_data:
   shellbox_workspace:
+  phoenix_data:
+  media_accounting_data:

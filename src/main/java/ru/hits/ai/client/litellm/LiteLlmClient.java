@@ -1,6 +1,7 @@
 package ru.hits.ai.client.litellm;
 
 import jakarta.annotation.PostConstruct;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ByteArrayResource;
@@ -18,25 +19,33 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 import ru.hits.ai.application.models.litellm.*;
+import ru.hits.ai.infrastructure.observability.GatewayTelemetryInterceptor;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
+import java.util.Map;
+import java.util.Base64;
 import java.util.function.IntConsumer;
 import java.util.regex.Pattern;
 
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class LiteLlmClient {
+
+    private final GatewayTelemetryInterceptor telemetryInterceptor;
+    private final ObjectMapper objectMapper;
 
     private static final String NO_TOOL_CALLS = "none";
     private static final Pattern RAW_LLM_TOOL_CALL = Pattern.compile(
             "^\\s*<｜DSML｜\\s*(?:tool_calls|calls|invoke)(?=\\s|>|$)");
 
-    @Value("${ai-helper.litellm.master-key}")
-    private String masterKey;
+    @Value("${ai-helper.litellm.api-key}")
+    private String apiKey;
 
     @Value("${ai-helper.litellm.base-url}")
     private String baseUrl;
@@ -56,18 +65,22 @@ public class LiteLlmClient {
     @Value("${ai-helper.litellm.image-generations-path}")
     private String imageGenerationsPath;
 
-    @Value("${ai-helper.litellm.speech-path}")
-    private String speechPath;
+    @Value("${ai-helper.litellm.speech-model}")
+    private String speechModel;
 
-    @Value("${ai-helper.litellm.videos-path}")
-    private String videosPath;
+    @Value("${ai-helper.litellm.video-model}")
+    private String videoModel;
 
     @Value("${ai-helper.image-generation.timeout-seconds}")
     private int imageGenerationTimeoutSeconds;
 
+    @Value("${ai-helper.observability.text-logging.timeout}")
+    private Duration logSanitizationTimeout;
+
     private RestClient restClient;
     private RestClient tokenCounterClient;
     private RestClient imageGenerationClient;
+    private RestClient logSanitizationClient;
 
     @PostConstruct
     void initialize() {
@@ -79,7 +92,8 @@ public class LiteLlmClient {
 
         RestClient.Builder builder = RestClient.builder()
                 .baseUrl(baseUrl)
-                .defaultHeaders(headers -> headers.setBearerAuth(masterKey));
+                .requestInterceptor(telemetryInterceptor)
+                .defaultHeaders(headers -> headers.setBearerAuth(apiKey));
 
         restClient = builder.requestFactory(requestFactory).build();
 
@@ -91,30 +105,53 @@ public class LiteLlmClient {
         JdkClientHttpRequestFactory imageGenerationFactory = new JdkClientHttpRequestFactory(httpClient);
         imageGenerationFactory.setReadTimeout(Duration.ofSeconds(imageGenerationTimeoutSeconds));
         imageGenerationClient = builder.requestFactory(imageGenerationFactory).build();
+
+        JdkClientHttpRequestFactory logSanitizationFactory = new JdkClientHttpRequestFactory(httpClient);
+        logSanitizationFactory.setReadTimeout(logSanitizationTimeout);
+        logSanitizationClient = builder.requestFactory(logSanitizationFactory).build();
+    }
+
+    public Optional<String> redactLogTexts(String model, String systemPrompt, String payload, int maxTokens) {
+        var system = new ChatMessageRequest();
+        system.setRole("system");
+        system.setContent(systemPrompt);
+        var user = new ChatMessageRequest();
+        user.setRole("user");
+        user.setContent(payload);
+        Map<String, Object> entrySchema = Map.of("type", "object", "additionalProperties", false,
+                "properties", Map.of("text", Map.of("type", "string"), "category", Map.of("type", "string", "enum",
+                                List.of("PERSON", "CONTACT", "ADDRESS", "IDENTIFIER", "FINANCIAL", "CREDENTIAL", "HEALTH", "PRIVATE"))),
+                "required", List.of("text", "category"));
+        Map<String, Object> schema = Map.of("type", "object", "additionalProperties", false,
+                "properties", Map.of("input", Map.of("type", "array", "items", entrySchema),
+                        "output", Map.of("type", "array", "items", entrySchema)),
+                "required", List.of("input", "output"));
+        Map<String, Object> format = Map.of("type", "json_schema", "json_schema",
+                Map.of("name", "log_redactions", "strict", true, "schema", schema));
+        var request = new LogRedactionRequestBody(model, List.of(system, user), maxTokens, format);
+        ChatCompletionResponse response = logSanitizationClient.post().uri(llmRequestPath)
+                .header("x-litellm-enable-message-redaction", "true")
+                .contentType(MediaType.APPLICATION_JSON).body(request)
+                .retrieve().body(ChatCompletionResponse.class);
+        if (response == null || response.getChoices() == null || response.getChoices().isEmpty()) return Optional.empty();
+        ChatCompletionChoice choice = response.getChoices().getFirst();
+        if (!"stop".equals(choice.getFinishReason()) || choice.getMessage() == null) return Optional.empty();
+        return Optional.ofNullable(choice.getMessage().getContent()).filter(content -> !content.isBlank());
     }
 
     public VideoGenerationResponse createVideo(VideoGenerationRequestBody request) {
-        return restClient.post().uri(videosPath)
-                .contentType(MediaType.APPLICATION_JSON).body(request)
-                .retrieve().body(VideoGenerationResponse.class);
+        return requestMedia(videoModel, Map.of("operation", "create_video", "body", request), VideoGenerationResponse.class);
     }
 
     public VideoGenerationResponse getVideo(String id) {
-        return restClient.get().uri(videosPath + "/{id}", id)
-                .retrieve().body(VideoGenerationResponse.class);
+        return requestMedia(videoModel, Map.of("operation", "get_video", "id", id), VideoGenerationResponse.class);
     }
 
     public byte[] downloadVideo(String id, int maxBytes) {
-        return restClient.get().uri(videosPath + "/{id}/content", id)
-                .exchange((request, response) -> {
-                    if (!response.getStatusCode().is2xxSuccessful()) {
-                        throw new RestClientResponseException("Ошибка скачивания видео", response.getStatusCode(),
-                                response.getStatusText(), response.getHeaders(), null, null);
-                    }
-                    byte[] video = response.getBody().readNBytes(maxBytes + 1);
-                    if (video.length > maxBytes) throw new RestClientException("Видео превышает допустимый размер");
-                    return video;
-                });
+        JsonNode response = requestMedia(videoModel, Map.of("operation", "download_video", "id", id), JsonNode.class);
+        byte[] video = Base64.getDecoder().decode(response.path("data").asString(""));
+        if (video.length > maxBytes) throw new RestClientException("Видео превышает допустимый размер");
+        return video;
     }
 
     public ImageGenerationResponse generateImage(String model, String prompt, String size) {
@@ -127,12 +164,29 @@ public class LiteLlmClient {
     }
 
     public byte[] generateSpeech(String model, String text, String voice) {
-        return restClient.post()
-                .uri(speechPath)
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(new SpeechGenerationRequestBody(model, text, voice, "mp3"))
-                .retrieve()
-                .body(byte[].class);
+        JsonNode response = requestMedia(speechModel, Map.of("operation", "speech", "body",
+                new SpeechGenerationRequestBody(model, text, voice, "mp3")), JsonNode.class);
+        return Base64.getDecoder().decode(response.path("data").asString(""));
+    }
+
+    private <T> T requestMedia(String model, Map<String, Object> command, Class<T> responseType) {
+        String content = objectMapper.writeValueAsString(command);
+        var message = new ChatMessageRequest();
+        message.setRole("user");
+        message.setContent(content);
+        var request = new ChatCompletionRequestBody(model, List.of(message), 1, List.of(), null);
+        ChatCompletionResponse response = restClient.post().uri(llmRequestPath)
+                .contentType(MediaType.APPLICATION_JSON).body(request)
+                .retrieve().body(ChatCompletionResponse.class);
+        if (response == null || response.getChoices() == null || response.getChoices().isEmpty()
+                || response.getChoices().getFirst().getMessage() == null) {
+            throw new HttpMessageConversionException("Шлюз не вернул результат медиаоперации");
+        }
+        try {
+            return objectMapper.readValue(response.getChoices().getFirst().getMessage().getContent(), responseType);
+        } catch (RuntimeException failure) {
+            throw new HttpMessageConversionException("Некорректный результат медиаоперации", failure);
+        }
     }
 
     public Optional<ChatMessageResponse> request(String modelAlias, List<ChatMessageRequest> messages,
