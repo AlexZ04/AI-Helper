@@ -13,6 +13,9 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Получает данные конкретной карточки товара и доступные тексты отзывов.
+ */
 @Component
 @RequiredArgsConstructor
 public class MarketplaceProductDetailsTool implements Tool {

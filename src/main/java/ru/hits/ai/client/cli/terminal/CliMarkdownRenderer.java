@@ -8,6 +8,9 @@ import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+/**
+ * Преобразует Markdown ответа в формат, читаемый в терминале.
+ */
 @UtilityClass
 public class CliMarkdownRenderer {
 

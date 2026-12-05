@@ -13,6 +13,9 @@ import tools.jackson.databind.ObjectMapper;
 import java.time.Instant;
 import java.util.List;
 
+/**
+ * Преобразует сообщения между историей сессии и форматом запросов к модели.
+ */
 @UtilityClass
 public class SessionMessageMapper {
     private final TypeReference<List<ChatToolCall>> TOOL_CALLS_TYPE = new TypeReference<>() {};

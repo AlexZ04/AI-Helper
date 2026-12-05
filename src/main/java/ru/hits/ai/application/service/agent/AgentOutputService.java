@@ -10,6 +10,9 @@ import ru.hits.ai.application.utils.image.ImageMessageUtils;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Готовит сообщения для истории и добавляет текст озвученного ответа.
+ */
 @Service
 public class AgentOutputService {
 

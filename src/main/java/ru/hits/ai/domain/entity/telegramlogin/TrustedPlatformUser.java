@@ -19,6 +19,9 @@ import ru.hits.ai.application.enums.SessionPlatform;
 import java.time.Instant;
 import java.util.UUID;
 
+/**
+ * Хранит идентификатор пользователя, которому разрешён доступ к агенту.
+ */
 @Entity
 @Table(name = "trusted_platform_users")
 @Getter

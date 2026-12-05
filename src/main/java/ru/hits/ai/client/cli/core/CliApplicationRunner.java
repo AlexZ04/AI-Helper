@@ -19,6 +19,9 @@ import ru.hits.ai.application.messages.AgentMessages;
 
 import java.util.Locale;
 
+/**
+ * Запускает интерактивный цикл CLI при старте приложения.
+ */
 @Slf4j
 @Component
 @ConditionalOnProperty(prefix = "ai-helper.cli", name = "enabled", havingValue = "true")

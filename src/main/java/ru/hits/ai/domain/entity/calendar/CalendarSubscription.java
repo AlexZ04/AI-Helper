@@ -18,6 +18,9 @@ import ru.hits.ai.application.enums.SessionPlatform;
 import java.time.Instant;
 import java.util.UUID;
 
+/**
+ * Связывает пользователя с расписанием команды NBA и настройками уведомлений.
+ */
 @Entity
 @Table(name = "calendar_subscriptions")
 @Getter

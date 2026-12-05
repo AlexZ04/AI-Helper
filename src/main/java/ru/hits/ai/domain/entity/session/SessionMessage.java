@@ -12,6 +12,9 @@ import ru.hits.ai.application.enums.MessageRole;
 import java.time.Instant;
 import java.util.UUID;
 
+/**
+ * Хранит сообщение диалога, его порядковый номер и данные вызова инструмента.
+ */
 @Entity
 @Table(name = "messages")
 @Getter

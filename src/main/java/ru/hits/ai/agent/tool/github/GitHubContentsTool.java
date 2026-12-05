@@ -14,6 +14,9 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Получает содержимое файлов и каталогов репозитория GitHub.
+ */
 @Component
 @RequiredArgsConstructor
 public class GitHubContentsTool implements Tool {

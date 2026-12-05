@@ -27,6 +27,9 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Pattern;
 
+/**
+ * Регистрирует навыки по метаданным и по запросу загружает их инструкции и текстовые ресурсы.
+ */
 @Slf4j
 @Service
 public class SkillManagerService {

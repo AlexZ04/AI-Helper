@@ -19,6 +19,9 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 
+/**
+ * Хранит импортированный матч NBA и его текущий статус.
+ */
 @Entity
 @Table(name = "calendar_events")
 @Getter

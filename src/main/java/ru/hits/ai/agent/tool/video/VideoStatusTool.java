@@ -11,6 +11,9 @@ import tools.jackson.databind.JsonNode;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+/**
+ * Возвращает состояние задания генерации видео по его идентификатору.
+ */
 @Component
 @RequiredArgsConstructor
 public class VideoStatusTool implements Tool {

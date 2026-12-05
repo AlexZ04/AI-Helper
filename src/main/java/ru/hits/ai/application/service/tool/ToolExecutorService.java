@@ -21,6 +21,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Проверяет вызовы инструментов от модели и передаёт их локальным или MCP-инструментам.
+ */
 @Service
 @RequiredArgsConstructor
 public class ToolExecutorService {

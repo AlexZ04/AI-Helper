@@ -8,6 +8,9 @@ import ru.hits.ai.client.telegram.core.TelegramClient;
 import java.util.Base64;
 import java.util.List;
 
+/**
+ * Доставляет созданные изображения в Telegram.
+ */
 @Service
 @RequiredArgsConstructor
 public class TelegramImageSender {

@@ -16,6 +16,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 
+/**
+ * Преобразует Telegram-сообщение с изображением в запрос к агенту.
+ */
 @Service
 @RequiredArgsConstructor
 public class TelegramImageService {

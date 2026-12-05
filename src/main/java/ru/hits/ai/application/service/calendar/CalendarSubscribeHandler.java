@@ -5,6 +5,9 @@ import org.springframework.stereotype.Service;
 import ru.hits.ai.application.enums.SessionPlatform;
 import ru.hits.ai.application.models.calendar.CalendarSubscriptionRequest;
 
+/**
+ * Обрабатывает запрос на подписку и связывает его с получателем уведомлений.
+ */
 @Service
 @RequiredArgsConstructor
 public class CalendarSubscribeHandler {

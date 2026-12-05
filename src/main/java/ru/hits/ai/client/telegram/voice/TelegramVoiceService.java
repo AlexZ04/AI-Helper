@@ -18,6 +18,9 @@ import java.io.IOException;
 import java.util.Locale;
 import java.util.Objects;
 
+/**
+ * Скачивает и расшифровывает голосовые сообщения из Telegram.
+ */
 @Service
 @RequiredArgsConstructor
 public class TelegramVoiceService {

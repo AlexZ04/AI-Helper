@@ -15,6 +15,9 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
+/**
+ * Управляет вводом, выводом и отображением статусов в CLI.
+ */
 @Slf4j
 public final class CliTerminal implements AutoCloseable {
 

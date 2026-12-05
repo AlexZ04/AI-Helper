@@ -13,6 +13,9 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+/**
+ * Распознаёт команды пользователя и передаёт их подходящим обработчикам.
+ */
 @Service
 @RequiredArgsConstructor
 public class AgentCommandService {

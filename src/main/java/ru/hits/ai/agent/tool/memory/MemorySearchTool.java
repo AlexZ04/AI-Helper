@@ -9,6 +9,9 @@ import tools.jackson.databind.JsonNode;
 
 import java.util.Map;
 
+/**
+ * Ищет факты в долговременной памяти по смыслу запроса.
+ */
 @Component
 @RequiredArgsConstructor
 public class MemorySearchTool implements Tool {

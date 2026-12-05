@@ -12,6 +12,9 @@ import org.hibernate.type.SqlTypes;
 import java.time.Instant;
 import java.util.UUID;
 
+/**
+ * Хранит факт и его векторное представление для поиска по смыслу.
+ */
 @Entity
 @Table(name = "memories")
 @Getter

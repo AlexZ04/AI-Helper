@@ -7,6 +7,9 @@ import ru.hits.ai.domain.entity.session.SessionMessage;
 
 import java.util.List;
 
+/**
+ * Объединяет сообщения сессии со сводкой сжатой части истории.
+ */
 @Getter
 @RequiredArgsConstructor
 public class SessionHistory {

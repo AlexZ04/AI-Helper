@@ -12,6 +12,9 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 
+/**
+ * Показывает промежуточные статусы в черновике сообщения Telegram.
+ */
 @Slf4j
 @Service
 public class TelegramDraftService {

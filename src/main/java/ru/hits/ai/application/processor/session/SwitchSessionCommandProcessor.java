@@ -16,6 +16,9 @@ import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+/**
+ * Находит подходящие диалоги и переключает интерфейс на выбранную сессию.
+ */
 @Service
 @RequiredArgsConstructor
 public class SwitchSessionCommandProcessor implements AgentCommandProcessor {

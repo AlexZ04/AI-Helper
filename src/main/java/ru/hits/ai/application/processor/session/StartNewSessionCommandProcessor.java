@@ -9,6 +9,9 @@ import ru.hits.ai.application.processor.AgentCommandProcessor;
 import ru.hits.ai.application.service.session.SessionService;
 import ru.hits.ai.application.messages.AgentMessages;
 
+/**
+ * Создаёт новый диалог и делает его активным в текущем интерфейсе.
+ */
 @Service
 @RequiredArgsConstructor
 public class StartNewSessionCommandProcessor implements AgentCommandProcessor {

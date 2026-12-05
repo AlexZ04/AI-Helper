@@ -21,6 +21,9 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Получает список готовых сценариев умного дома Яндекса и запускает выбранный сценарий.
+ */
 @Slf4j
 @Service
 public class YandexSmartHomeService {

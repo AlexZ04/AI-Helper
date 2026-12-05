@@ -8,6 +8,9 @@ import tools.jackson.databind.JsonNode;
 
 import java.util.Map;
 
+/**
+ * Показывает структуру рабочего каталога песочницы.
+ */
 @Component
 @RequiredArgsConstructor
 public class ListDirTool implements Tool {

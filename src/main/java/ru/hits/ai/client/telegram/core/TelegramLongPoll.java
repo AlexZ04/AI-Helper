@@ -13,6 +13,9 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.LockSupport;
 
+/**
+ * Подключает обработчик обновлений Telegram через long polling.
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor

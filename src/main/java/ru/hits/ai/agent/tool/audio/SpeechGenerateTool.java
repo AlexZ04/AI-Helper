@@ -12,6 +12,9 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Преобразует текст в аудио для отправки пользователю.
+ */
 @Component
 @RequiredArgsConstructor
 public class SpeechGenerateTool implements Tool {

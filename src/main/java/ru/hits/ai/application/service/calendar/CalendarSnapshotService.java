@@ -22,6 +22,9 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 
+/**
+ * Сохраняет импортированное расписание и результаты его синхронизации.
+ */
 @Service
 @RequiredArgsConstructor
 public class CalendarSnapshotService {

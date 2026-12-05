@@ -11,6 +11,9 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Запускает заранее созданный сценарий умного дома Яндекса по названию.
+ */
 @Component
 @RequiredArgsConstructor
 public class AliceRunScenarioTool implements Tool {

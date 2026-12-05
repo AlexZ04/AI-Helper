@@ -12,6 +12,9 @@ import ru.hits.ai.domain.repository.ScheduledEventRepository;
 import java.time.Instant;
 import java.util.UUID;
 
+/**
+ * Выбирает напоминания, срок отправки которых уже наступил.
+ */
 @Component
 @EnableScheduling
 @ConditionalOnProperty(prefix = "ai-helper.scheduler", name = "enabled", havingValue = "true", matchIfMissing = true)

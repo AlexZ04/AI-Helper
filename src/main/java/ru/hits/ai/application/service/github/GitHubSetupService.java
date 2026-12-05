@@ -43,6 +43,9 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+/**
+ * Управляет подключением токена GitHub и перехватывает сообщения с данными для настройки.
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor

@@ -13,6 +13,9 @@ import ru.hits.ai.domain.repository.VideoGenerationJobRepository;
 
 import java.time.Instant;
 
+/**
+ * Периодически выбирает задания генерации видео для проверки статуса.
+ */
 @Slf4j
 @Component
 @ConditionalOnProperty(prefix = "ai-helper.scheduler", name = "enabled", havingValue = "true", matchIfMissing = true)

@@ -30,6 +30,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
 
+/**
+ * Преобразует события iCalendar в матчи NBA со временем, соперником и статусом.
+ */
 @Component
 public class NbaIcsParser {
 

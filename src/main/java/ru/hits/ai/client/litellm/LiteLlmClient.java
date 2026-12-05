@@ -32,6 +32,9 @@ import java.util.Base64;
 import java.util.function.IntConsumer;
 import java.util.regex.Pattern;
 
+/**
+ * Отправляет запросы моделей и подсчёта токенов через LiteLLM Proxy.
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor

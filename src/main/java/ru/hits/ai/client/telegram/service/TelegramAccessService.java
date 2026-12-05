@@ -11,6 +11,9 @@ import ru.hits.ai.domain.repository.TrustedPlatformUserRepository;
 
 import java.time.Instant;
 
+/**
+ * Проверяет доступ к агенту и регистрирует доверенных пользователей Telegram.
+ */
 @Service
 @RequiredArgsConstructor
 public class TelegramAccessService {

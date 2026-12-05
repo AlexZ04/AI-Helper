@@ -5,6 +5,9 @@ import tools.jackson.databind.JsonNode;
 
 import java.util.Map;
 
+/**
+ * Описывает схему аргументов инструмента для модели и его вызов внутри агента.
+ */
 public interface Tool {
 
     String getName();

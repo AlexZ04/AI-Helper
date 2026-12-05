@@ -17,6 +17,9 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 
+/**
+ * Создаёт, изменяет, отключает и показывает напоминания пользователя.
+ */
 @Service
 @RequiredArgsConstructor
 public class ReminderManagementService {

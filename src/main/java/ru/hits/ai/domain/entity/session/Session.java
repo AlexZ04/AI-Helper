@@ -10,6 +10,9 @@ import org.hibernate.annotations.DynamicUpdate;
 import java.time.Instant;
 import java.util.UUID;
 
+/**
+ * Представляет диалог с названием, выбранной моделью и временем последней активности.
+ */
 @Entity
 @DynamicUpdate
 @Table(name = "sessions")

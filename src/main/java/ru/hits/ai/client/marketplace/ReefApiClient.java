@@ -33,6 +33,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
+/**
+ * Запрашивает каталог, карточки и доступные отзывы маркетплейсов через ReefAPI.
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor

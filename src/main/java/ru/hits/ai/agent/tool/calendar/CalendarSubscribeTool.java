@@ -15,6 +15,9 @@ import tools.jackson.databind.JsonNode;
 import java.time.ZoneId;
 import java.util.Map;
 
+/**
+ * Подписывает пользователя на расписание команды NBA и настраивает уведомления при запросе.
+ */
 @Component
 @RequiredArgsConstructor
 public class CalendarSubscribeTool implements Tool {

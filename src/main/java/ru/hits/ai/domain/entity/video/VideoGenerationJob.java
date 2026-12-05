@@ -10,6 +10,9 @@ import ru.hits.ai.application.enums.VideoJobStatus;
 import java.time.Instant;
 import java.util.UUID;
 
+/**
+ * Хранит задание на создание видео и данные для доставки результата.
+ */
 @Entity
 @Table(name = "video_generation_jobs")
 @Getter

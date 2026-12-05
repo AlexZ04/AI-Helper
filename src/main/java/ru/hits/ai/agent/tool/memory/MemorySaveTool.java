@@ -10,6 +10,9 @@ import tools.jackson.databind.JsonNode;
 
 import java.util.Map;
 
+/**
+ * Сохраняет предложенный агентом факт в долговременной памяти.
+ */
 @Component
 @RequiredArgsConstructor
 public class MemorySaveTool implements Tool {

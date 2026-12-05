@@ -14,6 +14,9 @@ import ru.hits.ai.application.enums.NbaTeam;
 
 import java.time.Instant;
 
+/**
+ * Хранит состояние синхронизации расписания команды NBA.
+ */
 @Entity
 @Table(name = "calendar_schedules")
 @Getter

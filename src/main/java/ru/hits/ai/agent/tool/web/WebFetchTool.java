@@ -14,6 +14,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Читает веб-страницу и извлекает её содержимое, ссылки и поля поисковых форм.
+ */
 @Slf4j
 @Component
 public class WebFetchTool implements Tool {

@@ -16,6 +16,9 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Добавляет телеметрию к HTTP-запросам через LLM-шлюз.
+ */
 @Component
 @RequiredArgsConstructor
 public class GatewayTelemetryInterceptor implements ClientHttpRequestInterceptor {

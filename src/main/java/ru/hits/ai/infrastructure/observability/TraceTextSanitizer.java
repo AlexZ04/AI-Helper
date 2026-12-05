@@ -14,6 +14,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+/**
+ * Очищает тексты диалогов перед записью в трассировку.
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor

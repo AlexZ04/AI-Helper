@@ -19,6 +19,9 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 
+/**
+ * Хранит состояние инструментов в рамках одного запроса, включая навыки и созданные вложения.
+ */
 @RequiredArgsConstructor
 public class ToolExecutionContext {
 

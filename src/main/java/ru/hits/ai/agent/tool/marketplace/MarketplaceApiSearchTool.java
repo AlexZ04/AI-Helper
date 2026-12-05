@@ -16,6 +16,9 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Ищет предложения на маркетплейсах через ReefAPI.
+ */
 @Component
 @RequiredArgsConstructor
 public class MarketplaceApiSearchTool implements Tool {

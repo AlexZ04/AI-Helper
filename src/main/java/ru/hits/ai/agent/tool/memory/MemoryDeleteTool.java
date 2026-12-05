@@ -11,6 +11,9 @@ import tools.jackson.databind.JsonNode;
 import java.util.Map;
 import java.util.UUID;
 
+/**
+ * Удаляет выбранную запись из долговременной памяти.
+ */
 @Component
 @RequiredArgsConstructor
 public class MemoryDeleteTool implements Tool {

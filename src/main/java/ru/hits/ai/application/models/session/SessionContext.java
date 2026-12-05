@@ -7,6 +7,9 @@ import ru.hits.ai.application.models.tool.ToolExecutionContext;
 
 import java.util.UUID;
 
+/**
+ * Хранит данные текущего запроса к модели и состояние инструментов на время обработки.
+ */
 @Getter
 @RequiredArgsConstructor
 public class SessionContext {

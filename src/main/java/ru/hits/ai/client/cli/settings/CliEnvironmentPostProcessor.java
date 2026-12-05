@@ -10,6 +10,9 @@ import org.springframework.core.env.StandardEnvironment;
 
 import java.util.Map;
 
+/**
+ * Применяет настройки запуска CLI до создания контекста Spring.
+ */
 @Order(ConfigDataEnvironmentPostProcessor.ORDER + 1)
 public class CliEnvironmentPostProcessor implements EnvironmentPostProcessor {
 

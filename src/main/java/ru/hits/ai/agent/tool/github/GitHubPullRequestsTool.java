@@ -14,6 +14,9 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Читает сведения о пул-реквестах репозитория GitHub.
+ */
 @Component
 @RequiredArgsConstructor
 public class GitHubPullRequestsTool implements Tool {

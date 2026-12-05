@@ -17,6 +17,9 @@ import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
+/**
+ * Управляет диалогами, активной сессией каждого интерфейса и выбором модели.
+ */
 @Service
 @RequiredArgsConstructor
 public class SessionService {

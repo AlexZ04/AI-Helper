@@ -9,6 +9,9 @@ import tools.jackson.databind.JsonNode;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Записывает содержимое файла в рабочем каталоге песочницы.
+ */
 @Component
 @RequiredArgsConstructor
 public class WriteFileTool implements Tool {

@@ -15,6 +15,9 @@ import ru.hits.ai.client.litellm.LiteLlmClient;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Готовит текст уведомления и при необходимости генерирует его по промпту.
+ */
 @Component
 @RequiredArgsConstructor
 public class ReminderContentGenerator {

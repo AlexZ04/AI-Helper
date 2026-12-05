@@ -17,6 +17,9 @@ import ru.hits.ai.domain.repository.ScheduledEventRepository;
 import java.time.Instant;
 import java.util.UUID;
 
+/**
+ * Выполняет отправку напоминания и обновляет состояние расписания.
+ */
 @Component
 @RequiredArgsConstructor
 public class ReminderExecutor {

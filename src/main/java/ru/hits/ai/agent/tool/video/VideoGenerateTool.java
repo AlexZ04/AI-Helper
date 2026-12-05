@@ -13,6 +13,9 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Позволяет агенту запустить генерацию видео по описанию.
+ */
 @Component
 @RequiredArgsConstructor
 public class VideoGenerateTool implements Tool {

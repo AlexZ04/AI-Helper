@@ -24,6 +24,9 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+/**
+ * Согласует напоминания о матчах с изменениями в расписании NBA.
+ */
 @Service
 @RequiredArgsConstructor
 public class CalendarReminderService {

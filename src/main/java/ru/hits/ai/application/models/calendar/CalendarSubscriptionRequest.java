@@ -6,6 +6,9 @@ import ru.hits.ai.application.enums.NbaTeam;
 
 import java.time.ZoneId;
 
+/**
+ * Передаёт параметры подписки между шагами её оформления.
+ */
 @Getter
 @RequiredArgsConstructor
 public class CalendarSubscriptionRequest {

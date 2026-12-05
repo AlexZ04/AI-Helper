@@ -8,6 +8,9 @@ import org.springframework.core.task.TaskDecorator;
 
 import java.util.Map;
 
+/**
+ * Передаёт контекст трассировки и логирования в асинхронные задачи.
+ */
 @Configuration
 public class TelemetryConfiguration {
 

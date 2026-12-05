@@ -15,6 +15,9 @@ import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.Locale;
 
+/**
+ * Проверяет параметры напоминания и вычисляет ближайшее время срабатывания.
+ */
 @Service
 public class ReminderScheduleResolver {
 

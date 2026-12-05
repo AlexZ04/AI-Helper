@@ -11,6 +11,9 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
 
+/**
+ * Подготавливает изображения в контексте диалога для запроса к модели.
+ */
 @Service
 @RequiredArgsConstructor
 public class ImageContextService {

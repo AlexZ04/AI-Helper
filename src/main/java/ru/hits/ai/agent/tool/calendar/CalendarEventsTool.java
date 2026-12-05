@@ -13,6 +13,9 @@ import tools.jackson.databind.JsonNode;
 
 import java.util.Map;
 
+/**
+ * Возвращает ближайшие матчи NBA из импортированного расписания.
+ */
 @Component
 @RequiredArgsConstructor
 public class CalendarEventsTool implements Tool {

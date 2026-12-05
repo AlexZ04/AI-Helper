@@ -12,6 +12,9 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.regex.Pattern;
 
+/**
+ * Маскирует чувствительные значения и создаёт псевдонимы пользователей для телеметрии.
+ */
 @Service
 @RequiredArgsConstructor
 public class TelemetryPrivacyService {

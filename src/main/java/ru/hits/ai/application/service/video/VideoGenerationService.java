@@ -20,6 +20,9 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * Отправляет запрос на генерацию видео и сохраняет задание для последующей проверки.
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor

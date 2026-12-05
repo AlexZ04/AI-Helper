@@ -13,6 +13,9 @@ import java.net.URI;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 
+/**
+ * Загружает календарь выбранной команды NBA в формате iCalendar.
+ */
 @Component
 @RequiredArgsConstructor
 public class NbaCalendarSourceClient {

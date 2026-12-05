@@ -10,6 +10,9 @@ import ru.hits.ai.application.enums.NbaTeam;
 import ru.hits.ai.application.service.calendar.CalendarSyncService;
 import ru.hits.ai.domain.repository.CalendarSubscriptionRepository;
 
+/**
+ * Периодически запускает обновление календарей NBA.
+ */
 @Slf4j
 @Component
 @ConditionalOnProperty(prefix = "ai-helper.scheduler", name = "enabled", havingValue = "true", matchIfMissing = true)

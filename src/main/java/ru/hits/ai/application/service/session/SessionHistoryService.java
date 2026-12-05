@@ -21,6 +21,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+/**
+ * Загружает историю диалога и сохраняет новые сообщения в порядке их появления.
+ */
 @Service
 @RequiredArgsConstructor
 public class SessionHistoryService {

@@ -30,6 +30,9 @@ import java.util.Base64;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
+/**
+ * Читает данные репозиториев и связанных объектов через API GitHub.
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor

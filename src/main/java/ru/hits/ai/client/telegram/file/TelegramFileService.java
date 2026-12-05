@@ -13,6 +13,9 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.time.Duration;
 
+/**
+ * Скачивает вложения из Telegram с ограничением размера.
+ */
 @Service
 @RequiredArgsConstructor
 public class TelegramFileService {

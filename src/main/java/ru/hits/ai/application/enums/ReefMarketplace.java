@@ -7,6 +7,9 @@ import java.util.Arrays;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
+/**
+ * Задаёт особенности API и форматов ссылок каждой площадки ReefAPI.
+ */
 @Getter
 @RequiredArgsConstructor
 public enum ReefMarketplace {

@@ -10,6 +10,9 @@ import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.Map;
 
+/**
+ * Возвращает текущее локальное время приложения.
+ */
 @Component
 public class GetCurrentTimeTool implements Tool {
 

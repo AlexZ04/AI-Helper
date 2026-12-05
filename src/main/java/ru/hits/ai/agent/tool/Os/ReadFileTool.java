@@ -9,6 +9,9 @@ import tools.jackson.databind.JsonNode;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Читает файл из рабочего каталога песочницы.
+ */
 @Component
 @RequiredArgsConstructor
 public class ReadFileTool implements Tool {

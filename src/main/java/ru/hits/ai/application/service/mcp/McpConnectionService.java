@@ -25,6 +25,9 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
+/**
+ * Подключается к настроенным MCP-серверам и предоставляет их инструменты агенту.
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor

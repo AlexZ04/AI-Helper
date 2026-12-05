@@ -14,6 +14,9 @@ import ru.hits.ai.domain.repository.CalendarSubscriptionRepository;
 import java.time.Instant;
 import java.time.ZoneId;
 
+/**
+ * Управляет подписками пользователей на расписание команд NBA.
+ */
 @Service
 @RequiredArgsConstructor
 public class CalendarSubscriptionService {

@@ -20,6 +20,9 @@ import ru.hits.ai.application.models.agent.AgentResponse;
 import java.util.Map;
 import java.util.Optional;
 
+/**
+ * Трассирует запросы агента, вызовы инструментов и обращения к LLM-шлюзу.
+ */
 @Slf4j
 @Aspect
 @Component

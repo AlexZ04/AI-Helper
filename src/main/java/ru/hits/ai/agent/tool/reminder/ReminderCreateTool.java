@@ -12,6 +12,9 @@ import tools.jackson.databind.JsonNode;
 import java.util.Map;
 import java.util.Optional;
 
+/**
+ * Создаёт напоминание с заданным расписанием для текущего пользователя.
+ */
 @Component
 @RequiredArgsConstructor
 public class ReminderCreateTool implements Tool {

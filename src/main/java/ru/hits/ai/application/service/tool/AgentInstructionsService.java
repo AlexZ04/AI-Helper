@@ -12,6 +12,9 @@ import java.io.IOException;
 import java.util.Map;
 import java.util.Optional;
 
+/**
+ * Загружает действующие для пути правила из {@code AGENTS.md} и учитывает их перед файловыми операциями.
+ */
 @Service
 @RequiredArgsConstructor
 public class AgentInstructionsService {

@@ -12,6 +12,9 @@ import tools.jackson.databind.JsonNode;
 import java.util.Map;
 import java.util.Optional;
 
+/**
+ * Возвращает список напоминаний текущего пользователя.
+ */
 @Component
 @RequiredArgsConstructor
 public class ReminderListTool implements Tool {

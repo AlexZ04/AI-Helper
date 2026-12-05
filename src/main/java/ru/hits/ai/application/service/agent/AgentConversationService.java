@@ -10,6 +10,9 @@ import ru.hits.ai.application.service.session.SessionService;
 
 import java.util.function.Consumer;
 
+/**
+ * Находит или создаёт активную сессию пользователя и передаёт его сообщение агенту.
+ */
 @Service
 @RequiredArgsConstructor
 public class AgentConversationService {

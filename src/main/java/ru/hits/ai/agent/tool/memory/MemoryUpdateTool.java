@@ -11,6 +11,9 @@ import tools.jackson.databind.JsonNode;
 import java.util.Map;
 import java.util.UUID;
 
+/**
+ * Обновляет выбранную запись долговременной памяти.
+ */
 @Component
 @RequiredArgsConstructor
 public class MemoryUpdateTool implements Tool {

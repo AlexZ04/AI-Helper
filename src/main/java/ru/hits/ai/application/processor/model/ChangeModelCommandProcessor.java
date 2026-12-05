@@ -17,6 +17,9 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
+/**
+ * Показывает семейства и модели для выбора и сохраняет модель для текущей сессии.
+ */
 @Service
 @RequiredArgsConstructor
 public class ChangeModelCommandProcessor implements AgentCommandProcessor {

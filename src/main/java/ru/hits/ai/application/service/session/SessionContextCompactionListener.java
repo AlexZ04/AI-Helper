@@ -9,6 +9,9 @@ import org.springframework.transaction.event.TransactionalEventListener;
 import ru.hits.ai.application.event.SessionContextCheckRequested;
 import ru.hits.ai.application.service.tool.ToolExecutorService;
 
+/**
+ * Запускает проверку размера контекста и сжатие истории по событию сессии.
+ */
 @Component
 @RequiredArgsConstructor
 public class SessionContextCompactionListener {

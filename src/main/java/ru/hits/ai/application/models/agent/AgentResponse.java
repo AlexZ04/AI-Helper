@@ -9,6 +9,9 @@ import ru.hits.ai.application.models.calendar.CalendarSubscriptionRequest;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Объединяет текст ответа, уведомления и вложения для доставки пользователю.
+ */
 @Getter
 @AllArgsConstructor
 public class AgentResponse {

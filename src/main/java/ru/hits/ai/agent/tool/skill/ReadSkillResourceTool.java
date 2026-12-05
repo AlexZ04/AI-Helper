@@ -12,6 +12,9 @@ import java.nio.charset.CharacterCodingException;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Читает выбранный текстовый ресурс зарегистрированного навыка.
+ */
 @Component
 @RequiredArgsConstructor
 public class ReadSkillResourceTool implements Tool {

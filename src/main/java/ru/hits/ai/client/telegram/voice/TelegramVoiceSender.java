@@ -7,6 +7,9 @@ import ru.hits.ai.client.telegram.core.TelegramClient;
 
 import java.util.List;
 
+/**
+ * Отправляет сгенерированную речь в Telegram.
+ */
 @Service
 @RequiredArgsConstructor
 public class TelegramVoiceSender {

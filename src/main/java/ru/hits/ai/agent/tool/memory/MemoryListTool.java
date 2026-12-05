@@ -9,6 +9,9 @@ import tools.jackson.databind.JsonNode;
 
 import java.util.Map;
 
+/**
+ * Возвращает список записей долговременной памяти.
+ */
 @Component
 @RequiredArgsConstructor
 public class MemoryListTool implements Tool {

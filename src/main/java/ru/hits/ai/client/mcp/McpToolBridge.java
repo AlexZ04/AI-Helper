@@ -10,6 +10,9 @@ import java.io.IOException;
 import java.util.Locale;
 import java.util.Map;
 
+/**
+ * Представляет внешний MCP-инструмент в виде стандартного инструмента агента.
+ */
 public class McpToolBridge implements Tool {
 
     private static final Map<String, Object> EMPTY_SCHEMA =

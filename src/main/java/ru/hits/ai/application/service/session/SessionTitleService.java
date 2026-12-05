@@ -14,6 +14,9 @@ import ru.hits.ai.application.utils.AgentMessageUtils;
 
 import java.util.List;
 
+/**
+ * Формирует заголовок диалога по первому сообщению пользователя.
+ */
 @Service
 @RequiredArgsConstructor
 public class SessionTitleService {

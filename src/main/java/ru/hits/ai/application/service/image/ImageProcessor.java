@@ -15,6 +15,9 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.Base64;
 
+/**
+ * Проверяет и нормализует изображения перед передачей модели.
+ */
 @Component
 public class ImageProcessor {
     public static final int MAX_BYTES = 10 * 1024 * 1024;

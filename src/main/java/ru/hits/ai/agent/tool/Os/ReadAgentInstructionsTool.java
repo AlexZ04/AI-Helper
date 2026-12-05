@@ -10,6 +10,9 @@ import tools.jackson.databind.JsonNode;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Даёт агенту правила проекта для указанного пути из применимых файлов {@code AGENTS.md}.
+ */
 @Component
 @RequiredArgsConstructor
 public class ReadAgentInstructionsTool implements Tool {

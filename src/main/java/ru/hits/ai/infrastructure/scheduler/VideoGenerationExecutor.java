@@ -17,6 +17,9 @@ import java.net.URI;
 import java.time.Instant;
 import java.util.UUID;
 
+/**
+ * Проверяет состояние задания генерации видео и доставляет готовый результат.
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor

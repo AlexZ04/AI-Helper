@@ -19,6 +19,9 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
 
+/**
+ * Подбирает ближайшие матчи команды и показывает их в нужном часовом поясе.
+ */
 @Service
 @RequiredArgsConstructor
 public class CalendarEventsService {

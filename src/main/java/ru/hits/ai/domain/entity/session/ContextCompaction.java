@@ -9,6 +9,9 @@ import lombok.experimental.Accessors;
 import java.time.Instant;
 import java.util.UUID;
 
+/**
+ * Хранит сводку истории диалога и границу уже сжатой части.
+ */
 @Entity
 @Table(name = "context_compactions")
 @Getter

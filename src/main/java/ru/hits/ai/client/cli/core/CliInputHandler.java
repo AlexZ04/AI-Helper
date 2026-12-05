@@ -20,6 +20,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
+/**
+ * Направляет ввод CLI в обработчик команды, выбора пункта или диалога с агентом.
+ */
 @Service
 @RequiredArgsConstructor
 public class CliInputHandler {

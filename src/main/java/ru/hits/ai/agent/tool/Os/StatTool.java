@@ -9,6 +9,9 @@ import tools.jackson.databind.JsonNode;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Возвращает сведения о файле или каталоге в песочнице.
+ */
 @Component
 @RequiredArgsConstructor
 public class StatTool implements Tool {

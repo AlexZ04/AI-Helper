@@ -31,6 +31,9 @@ import java.util.Optional;
 
 import static ru.hits.ai.client.telegram.settings.TelegramMessages.*;
 
+/**
+ * Принимает обновления Telegram и направляет авторизованные действия в команды или диалог.
+ */
 @Service
 @RequiredArgsConstructor
 public class TelegramAdapter {

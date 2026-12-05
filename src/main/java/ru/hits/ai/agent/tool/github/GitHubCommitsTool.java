@@ -14,6 +14,9 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Читает историю коммитов репозитория GitHub.
+ */
 @Component
 @RequiredArgsConstructor
 public class GitHubCommitsTool implements Tool {

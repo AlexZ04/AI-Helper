@@ -10,6 +10,9 @@ import ru.hits.ai.application.service.session.SessionService;
 import ru.hits.ai.application.utils.SessionDisplayUtils;
 import ru.hits.ai.application.messages.AgentMessages;
 
+/**
+ * Показывает сведения о текущем диалоге.
+ */
 @Service
 @RequiredArgsConstructor
 public class CurrentSessionCommandProcessor implements AgentCommandProcessor {

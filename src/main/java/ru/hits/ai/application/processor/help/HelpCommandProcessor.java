@@ -10,6 +10,9 @@ import ru.hits.ai.application.messages.AgentMessages;
 import java.util.Arrays;
 import java.util.stream.Collectors;
 
+/**
+ * Показывает пользователю доступные команды и их назначение.
+ */
 @Service
 public class HelpCommandProcessor implements AgentCommandProcessor {
 

@@ -13,6 +13,9 @@ import tools.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.util.Map;
 
+/**
+ * Показывает агенту доступные репозитории GitHub.
+ */
 @Component
 @RequiredArgsConstructor
 public class GitHubReposTool implements Tool {

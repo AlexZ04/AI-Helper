@@ -12,6 +12,9 @@ import tools.jackson.databind.JsonNode;
 import java.util.Map;
 import java.util.Optional;
 
+/**
+ * Меняет содержимое или расписание выбранного напоминания.
+ */
 @Component
 @RequiredArgsConstructor
 public class ReminderUpdateTool implements Tool {

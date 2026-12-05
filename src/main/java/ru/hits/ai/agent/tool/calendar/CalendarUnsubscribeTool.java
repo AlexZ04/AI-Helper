@@ -13,6 +13,9 @@ import tools.jackson.databind.JsonNode;
 
 import java.util.Map;
 
+/**
+ * Отключает подписку пользователя на календарь выбранной команды NBA.
+ */
 @Component
 @RequiredArgsConstructor
 public class CalendarUnsubscribeTool implements Tool {

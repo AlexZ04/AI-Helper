@@ -11,6 +11,9 @@ import ru.hits.ai.application.messages.AgentMessages;
 import ru.hits.ai.client.telegram.image.TelegramImageSender;
 import ru.hits.ai.client.telegram.voice.TelegramVoiceSender;
 
+/**
+ * Передаёт сообщения Telegram агенту и организует доставку ответа и вложений.
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor

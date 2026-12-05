@@ -9,6 +9,9 @@ import tools.jackson.databind.JsonNode;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Удаляет указанный файл или каталог внутри рабочего пространства песочницы.
+ */
 @Component
 @RequiredArgsConstructor
 public class DeletePathTool implements Tool {

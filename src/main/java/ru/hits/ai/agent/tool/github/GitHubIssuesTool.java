@@ -15,6 +15,9 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Читает задачи репозитория GitHub и комментарии к ним.
+ */
 @Component
 @RequiredArgsConstructor
 public class GitHubIssuesTool implements Tool {

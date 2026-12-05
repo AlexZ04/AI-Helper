@@ -32,6 +32,9 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
+/**
+ * Ведёт цикл диалога с моделью, выполняет вызовы инструментов и собирает ответ пользователю.
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor

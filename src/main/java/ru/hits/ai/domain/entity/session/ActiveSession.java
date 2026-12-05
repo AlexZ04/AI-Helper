@@ -9,6 +9,9 @@ import ru.hits.ai.application.enums.SessionPlatform;
 
 import java.util.UUID;
 
+/**
+ * Хранит выбор активного диалога для конкретного пользователя и интерфейса.
+ */
 @Entity
 @Table(name = "active_sessions")
 @Getter

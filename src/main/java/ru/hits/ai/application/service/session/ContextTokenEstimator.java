@@ -10,6 +10,9 @@ import ru.hits.ai.application.service.image.ImageContextService;
 
 import java.util.List;
 
+/**
+ * Оценивает число входных токенов, чтобы запрос к модели уложился в её окно контекста.
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor

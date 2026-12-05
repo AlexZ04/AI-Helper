@@ -6,6 +6,9 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 import org.springframework.validation.annotation.Validated;
 
+/**
+ * Хранит параметры запуска CLI, истории команд и каталога для вложений.
+ */
 @Data
 @Component
 @Validated

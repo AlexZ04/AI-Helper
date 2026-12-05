@@ -19,6 +19,9 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+/**
+ * Преобразует ввод терминала и указанные в нём изображения в сообщение агента.
+ */
 @Service
 @RequiredArgsConstructor
 public class CliMessageParser {

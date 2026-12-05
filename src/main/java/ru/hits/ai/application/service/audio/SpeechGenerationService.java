@@ -12,6 +12,9 @@ import ru.hits.ai.client.litellm.LiteLlmClient;
 
 import java.io.IOException;
 
+/**
+ * Преобразует текст в аудио через LLM-шлюз.
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor

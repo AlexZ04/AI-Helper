@@ -25,6 +25,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
+/**
+ * Настраивает терминал JLine, историю команд и автодополнение.
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor

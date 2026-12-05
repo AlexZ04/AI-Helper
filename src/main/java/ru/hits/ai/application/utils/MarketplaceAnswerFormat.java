@@ -11,6 +11,9 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
 
+/**
+ * Проверяет, содержит ли итоговая подборка товаров обязательные сведения для проверки.
+ */
 @UtilityClass
 public class MarketplaceAnswerFormat {
 

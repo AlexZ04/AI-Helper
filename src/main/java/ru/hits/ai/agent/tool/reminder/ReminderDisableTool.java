@@ -12,6 +12,9 @@ import tools.jackson.databind.JsonNode;
 import java.util.Map;
 import java.util.Optional;
 
+/**
+ * Отключает выбранное напоминание пользователя.
+ */
 @Component
 @RequiredArgsConstructor
 public class ReminderDisableTool implements Tool {

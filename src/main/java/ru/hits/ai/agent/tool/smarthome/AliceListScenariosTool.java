@@ -13,6 +13,9 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Показывает агенту доступные сценарии умного дома Яндекса.
+ */
 @Component
 @RequiredArgsConstructor
 public class AliceListScenariosTool implements Tool {

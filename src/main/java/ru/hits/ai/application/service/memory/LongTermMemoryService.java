@@ -20,6 +20,9 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.function.BiFunction;
 
+/**
+ * Управляет долговременными записями и ищет похожие факты с помощью векторного поиска.
+ */
 @Service
 @RequiredArgsConstructor
 @Transactional(propagation = Propagation.MANDATORY)

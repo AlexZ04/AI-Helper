@@ -13,6 +13,9 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
+/**
+ * Передаёт результаты операций с памятью агенту и учитывает уже проверенные записи.
+ */
 @Component
 @RequiredArgsConstructor
 public class MemoryToolSupportService {

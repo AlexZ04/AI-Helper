@@ -12,6 +12,9 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Загружает инструкции выбранного навыка в контекст текущего запроса.
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor

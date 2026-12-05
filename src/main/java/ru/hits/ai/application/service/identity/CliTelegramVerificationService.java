@@ -18,6 +18,9 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
+/**
+ * Отправляет и проверяет код, подтверждающий Telegram-профиль для CLI.
+ */
 @Service
 @RequiredArgsConstructor
 public class CliTelegramVerificationService {

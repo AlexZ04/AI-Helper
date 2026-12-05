@@ -9,6 +9,9 @@ import ru.hits.ai.client.cli.terminal.CliTerminal;
 
 import java.util.Optional;
 
+/**
+ * Ведёт пользователя CLI через подтверждение Telegram-профиля.
+ */
 @Component
 @RequiredArgsConstructor
 public class CliTelegramVerificationHandler {

@@ -12,6 +12,9 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 
+/**
+ * Загружает и синхронизирует расписание NBA из внешнего источника.
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor

@@ -11,6 +11,9 @@ import tools.jackson.databind.JsonNode;
 import java.util.Map;
 import java.util.UUID;
 
+/**
+ * Читает запись долговременной памяти по идентификатору.
+ */
 @Component
 @RequiredArgsConstructor
 public class MemoryGetTool implements Tool {

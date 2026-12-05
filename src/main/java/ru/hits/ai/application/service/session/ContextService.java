@@ -28,6 +28,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
+/**
+ * Собирает запрос к модели из инструкций, истории и нового сообщения с учётом лимита контекста.
+ */
 @Service
 @RequiredArgsConstructor
 public class ContextService {

@@ -17,6 +17,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+/**
+ * Сжимает старые ходы диалога в сводку, чтобы сохранить их смысл в пределах окна контекста.
+ */
 @Service
 @RequiredArgsConstructor
 public class ContextCompactor {

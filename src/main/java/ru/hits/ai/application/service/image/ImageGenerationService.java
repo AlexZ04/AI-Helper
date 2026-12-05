@@ -15,6 +15,9 @@ import ru.hits.ai.client.litellm.LiteLlmClient;
 import java.io.IOException;
 import java.util.Base64;
 
+/**
+ * Запрашивает создание изображения по текстовому описанию через LLM-шлюз.
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor

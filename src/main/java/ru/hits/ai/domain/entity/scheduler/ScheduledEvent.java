@@ -13,6 +13,9 @@ import ru.hits.ai.domain.entity.calendar.CalendarEvent;
 import java.time.Instant;
 import java.util.UUID;
 
+/**
+ * Задаёт содержимое, получателя и время срабатывания напоминания.
+ */
 @Entity
 @Table(name = "scheduled_events")
 @Getter

@@ -22,6 +22,9 @@ import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+/**
+ * Сохраняет полученные от агента вложения для пользователя CLI.
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor

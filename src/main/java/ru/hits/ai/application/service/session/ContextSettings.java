@@ -8,6 +8,9 @@ import org.springframework.validation.annotation.Validated;
 
 import java.util.Map;
 
+/**
+ * Задаёт бюджеты моделей и параметры сжатия истории диалога.
+ */
 @Data
 @Validated
 @Component

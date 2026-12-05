@@ -4,6 +4,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import ru.hits.ai.client.telegram.service.TelegramAccessService;
 
+/**
+ * Доставляет запланированные напоминания получателям в Telegram.
+ */
 @Component
 @RequiredArgsConstructor
 public class TelegramReminderSender {

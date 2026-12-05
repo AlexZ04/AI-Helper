@@ -16,6 +16,9 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
+/**
+ * Ищет страницы по запросу и возвращает ссылки и фрагменты результатов.
+ */
 @Slf4j
 @Component
 public class WebSearchTool implements Tool {

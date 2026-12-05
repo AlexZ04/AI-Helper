@@ -9,6 +9,9 @@ import ru.hits.ai.application.service.identity.CliTelegramVerificationService;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
+/**
+ * Определяет Telegram-получателя для напоминаний, созданных из Telegram или CLI.
+ */
 @Service
 @RequiredArgsConstructor
 public class ReminderRecipientService {

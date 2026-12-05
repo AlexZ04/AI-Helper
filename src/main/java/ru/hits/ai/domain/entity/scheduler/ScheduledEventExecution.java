@@ -11,6 +11,9 @@ import ru.hits.ai.application.enums.SessionPlatform;
 import java.time.Instant;
 import java.util.UUID;
 
+/**
+ * Фиксирует результат отправки напоминания для конкретного времени срабатывания.
+ */
 @Entity
 @Table(name = "scheduled_event_executions")
 @Getter

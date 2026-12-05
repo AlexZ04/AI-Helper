@@ -3,6 +3,9 @@ package ru.hits.ai.application.enums;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
+/**
+ * Перечисляет команды агента и их описания для пользовательских интерфейсов.
+ */
 @Getter
 @RequiredArgsConstructor
 public enum AgentCommands {

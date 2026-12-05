@@ -11,6 +11,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Позволяет агенту выполнять shell-команды в изолированной песочнице.
+ */
 @Component
 @RequiredArgsConstructor
 public class ShellExecTool implements Tool {

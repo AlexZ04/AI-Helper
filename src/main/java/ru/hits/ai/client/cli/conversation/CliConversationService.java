@@ -13,6 +13,9 @@ import ru.hits.ai.client.cli.output.CliAttachmentWriter;
 import ru.hits.ai.client.cli.terminal.CliTerminal;
 import ru.hits.ai.application.messages.AgentMessages;
 
+/**
+ * Передаёт сообщения CLI агенту и показывает ответы в терминале.
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor

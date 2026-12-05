@@ -28,6 +28,9 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.Map;
 
+/**
+ * Оборачивает обращения к Telegram Bot API для остальных частей приложения.
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor

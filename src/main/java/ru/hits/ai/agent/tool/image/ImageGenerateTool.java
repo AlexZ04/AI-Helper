@@ -11,6 +11,9 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Позволяет агенту создать изображение по текстовому описанию и приложить его к ответу.
+ */
 @Component
 @RequiredArgsConstructor
 public class ImageGenerateTool implements Tool {

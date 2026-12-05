@@ -15,6 +15,9 @@ import ru.hits.ai.application.messages.AgentMessages;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
+/**
+ * Показывает историю диалогов с возможностью открыть выбранную сессию.
+ */
 @Service
 @RequiredArgsConstructor
 public class ListSessionsCommandProcessor implements AgentCommandProcessor {

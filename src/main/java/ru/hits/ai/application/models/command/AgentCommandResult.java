@@ -5,6 +5,9 @@ import lombok.Getter;
 
 import java.util.List;
 
+/**
+ * Передаёт интерфейсу текст результата команды и доступные варианты выбора.
+ */
 @Getter
 @AllArgsConstructor
 public class AgentCommandResult {

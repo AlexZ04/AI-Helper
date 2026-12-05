@@ -13,6 +13,9 @@ import ru.hits.ai.client.telegram.voice.TelegramVoiceService;
 import java.util.Objects;
 import java.util.function.Consumer;
 
+/**
+ * Преобразует сообщения Telegram в текстовый или мультимодальный запрос к агенту.
+ */
 @Service
 @RequiredArgsConstructor
 public class TelegramInputService {

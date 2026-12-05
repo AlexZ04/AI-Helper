@@ -7,6 +7,9 @@ import ru.hits.ai.application.enums.SessionPlatform;
 import ru.hits.ai.application.service.session.SessionService;
 import ru.hits.ai.client.cli.settings.CliMessages;
 
+/**
+ * Выбирает активный диалог для CLI и показывает сведения о нём.
+ */
 @Service
 @RequiredArgsConstructor
 public class CliSessionService {
