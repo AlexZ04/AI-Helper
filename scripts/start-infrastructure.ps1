@@ -1,4 +1,4 @@
-param([string]$ProjectName = '')
+﻿param([string]$ProjectName = '')
 
 $ErrorActionPreference = 'Stop'
 $workspacePath = Split-Path $PSScriptRoot -Parent
@@ -35,7 +35,7 @@ if (-not $ProjectName) {
 }
 
 $composeArgs = @('compose', '--env-file', $envPath, '-f', (Join-Path $workspacePath 'docker/docker-compose.yml'), '-p', $ProjectName)
-& $dockerExe @composeArgs up -d --wait --wait-timeout 240 postgres phoenix sandbox
+& $dockerExe @composeArgs up -d --wait --wait-timeout 240 postgres phoenix sandbox mcp-demo
 if ($LASTEXITCODE -ne 0) { throw 'Не удалось запустить инфраструктуру. Проверьте логи Compose.' }
 & $dockerExe @composeArgs run --rm --no-deps gateway-db
 if ($LASTEXITCODE -ne 0) { throw 'Не удалось подготовить базу шлюза.' }

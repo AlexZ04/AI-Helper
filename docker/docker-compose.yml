@@ -39,6 +39,19 @@ services:
       postgres:
         condition: service_healthy
 
+  mcp-demo:
+    build: ./mcp-demo
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8086:8085"
+    networks: [mcp_host]
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8085/health', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+
   litellm:
     image: ghcr.io/berriai/litellm:v1.106.8
     restart: unless-stopped
@@ -145,7 +158,8 @@ networks:
   infrastructure:
     internal: true
   postgres_host: {}
-  dashboard_host: {}
+  dashboard_host:
+  mcp_host: {}
   provider: {}
 
 volumes:

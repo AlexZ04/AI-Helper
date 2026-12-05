@@ -16,10 +16,10 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -31,18 +31,34 @@ public class ToolExecutorService {
     private final ObjectMapper objectMapper;
     private final AgentInstructionsService agentInstructionsService;
 
-    private Map<String, Tool> toolsByName;
+    private volatile List<Tool> mcpTools = List.of();
+    private volatile Map<String, Tool> toolsByName;
     @Getter
-    private List<ChatToolDefinition> toolDefinitions;
+    private volatile List<ChatToolDefinition> toolDefinitions;
 
     @PostConstruct
     void initialize() {
-        toolsByName = tools.stream()
-                .collect(Collectors.toUnmodifiableMap(Tool::getName, Function.identity()));
-        toolDefinitions = tools.stream()
-                .map(tool -> new ChatToolDefinition(FUNCTION_TYPE,
-                        new ChatToolFunctionDefinition(tool.getName(), tool.getDescription(), tool.getParameters())))
-                .toList();
+        rebuild();
+    }
+
+    public synchronized void refresh(List<Tool> dynamicTools) {
+        mcpTools = List.copyOf(dynamicTools);
+        rebuild();
+    }
+
+    private void rebuild() {
+        Map<String, Tool> byName = new LinkedHashMap<>();
+        List<ChatToolDefinition> definitions = new ArrayList<>();
+        for (Tool tool : tools) {
+            byName.putIfAbsent(tool.getName(), tool);
+        }
+        for (Tool tool : mcpTools) {
+            byName.putIfAbsent(tool.getName(), tool);
+        }
+        byName.values().forEach(tool -> definitions.add(new ChatToolDefinition(FUNCTION_TYPE,
+                new ChatToolFunctionDefinition(tool.getName(), tool.getDescription(), tool.getParameters()))));
+        toolsByName = Map.copyOf(byName);
+        toolDefinitions = List.copyOf(definitions);
     }
 
     public String executeTool(ChatToolCall toolCall, ToolExecutionContext context) {
@@ -70,7 +86,14 @@ public class ToolExecutorService {
             return "Аргументы инструмента должны быть объектом JSON.";
         }
 
-        context.reportProgress(switch (tool.getName()) {
+        context.reportProgress(tool.getName().startsWith("mcp_") ? "Вызываю MCP-инструмент"
+                : progressMessage(tool.getName(), arguments));
+        return agentInstructionsService.checkBeforeToolExecution(tool.getName(), arguments, context)
+                .orElseGet(() -> tool.execute(arguments, context));
+    }
+
+    private String progressMessage(String name, JsonNode arguments) {
+        return switch (name) {
             case "image_generate" -> "Создаю изображение";
             case "speech_generate" -> "Создаю голосовое сообщение";
             case "video_generate" -> "Запускаю генерацию видео";
@@ -86,8 +109,6 @@ public class ToolExecutorService {
             case "read_file", "list_dir", "stat", "read_agent_instructions" -> "Читаю файлы проекта";
             case "write_file", "delete_path" -> "Работаю с файлами в песочнице";
             default -> "Выполняю инструмент";
-        });
-        return agentInstructionsService.checkBeforeToolExecution(tool.getName(), arguments, context)
-                .orElseGet(() -> tool.execute(arguments, context));
+        };
     }
 }

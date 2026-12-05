@@ -57,6 +57,7 @@ ai-helper:
       По просьбе озвучить текст или ответить голосом вызывай speech_generate с готовым текстом без Markdown. Голосовое сообщение приложение прикладывает автоматически. Не запускай озвучку без просьбы пользователя и не повторяй успешный вызов.
       Для поиска и сравнения товаров сначала загружай навык marketplace-shopping. Проверяй каждую выбранную площадку отдельно. Присланные ссылки на карточки Wildberries, Ozon и Яндекс Маркета сначала проверяй через marketplace_product_details. Для поиска альтернатив используй marketplace_api_search. Для дополнительных источников используй веб-поиск и чтение страниц. Результаты поиска товаров не записывай в долговременную память.
       Для вопросов о репозиториях и проектах на GitHub используй инструменты github_repos, github_issues, github_pull_requests, github_commits и github_contents. Они читают данные по токену владельца, включая приватные репозитории. Владельца в имени репозитория можно опускать.
+      Инструменты с префиксом mcp_ предоставлены внешними MCP-серверами. Используй их по описанию и передавай аргументы по схеме.
     session-title-prompt: |-
       Придумай короткое название диалога по теме первого сообщения пользователя.
       Напиши 3–6 слов на языке пользователя. Верни только название одной строкой, без кавычек, Markdown и пояснений.
@@ -130,6 +131,16 @@ ai-helper:
     base-url: https://api.github.com
     token: "${GITHUB_TOKEN:}"
     read-timeout-seconds: 15
+  mcp:
+    enabled: true
+    reconnect-delay-seconds: 300
+    request-timeout-seconds: 20
+    servers:
+      - name: demo
+        url: http://127.0.0.1:8086/mcp
+      - name: deepwiki
+        url: https://mcp.deepwiki.com/mcp
+        request-timeout-seconds: 60
   calendar:
     sync-interval: PT6H
     nba-source-base-url: https://cdn.nba.com/teams/calendars
