@@ -25,7 +25,7 @@ public class ShellExecTool implements Tool {
 
     @Override
     public String getDescription() {
-        return "Выполняет команду через bash -c в изолированной песочнице без доступа к сети. "
+        return "Выполняет команду Bash или PowerShell 7 в изолированной Linux-песочнице без доступа к сети. "
                 + "Возвращает код завершения, stdout и stderr.";
     }
 
@@ -36,7 +36,13 @@ public class ShellExecTool implements Tool {
                 "properties", Map.of(
                         "command", Map.of(
                                 "type", "string",
-                                "description", "Команда для выполнения в оболочке, например ls -la."
+                                "description", "Команда выбранной оболочки, например ls -la для Bash или Get-ChildItem для PowerShell."
+                        ),
+                        "shell", Map.of(
+                                "type", "string",
+                                "enum", List.of("bash", "pwsh"),
+                                "default", "bash",
+                                "description", "Оболочка для выполнения команды. Выберите pwsh для PowerShell 7."
                         ),
                         "cwd", Map.of(
                                 "type", "string",
@@ -63,6 +69,11 @@ public class ShellExecTool implements Tool {
         if (command == null || command.isBlank())
             return "ERROR: empty command";
 
+        JsonNode shellArgument = args.path("shell");
+        String shell = shellArgument.isMissingNode() ? "bash" : shellArgument.asString("");
+        if (!"bash".equals(shell) && !"pwsh".equals(shell))
+            return "ERROR: unsupported shell: expected bash or pwsh";
+
         String cwd = args.path("cwd").asString(".");
         long timeout = Math.min(120, Math.max(1, args.path("timeout_sec").asLong(ShellRunner.DEFAULT_TIMEOUT_SEC)));
 
@@ -75,7 +86,7 @@ public class ShellExecTool implements Tool {
         }
 
         try {
-            var r = shellRunner.run(command, cwd, env, timeout);
+            var r = shellRunner.run(command, shell, cwd, env, timeout);
             StringBuilder sb = new StringBuilder();
             sb.append("exit_code: ").append(r.exitCode()).append('\n');
             sb.append("duration_ms: ").append(r.durationMs()).append('\n');

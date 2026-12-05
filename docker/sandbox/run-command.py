@@ -31,12 +31,20 @@ def op_exec(req):
     cwd = (WORKSPACE / relative_path).resolve()
     if relative_path.is_absolute() or not cwd.is_relative_to(WORKSPACE) or not cwd.is_dir():
         die("working directory must exist inside /workspace")
+    shell = req.get("shell", "bash")
+    if shell == "bash":
+        shell_args = ["/bin/bash", "-c"]
+    elif shell == "pwsh":
+        shell_args = ["/usr/bin/pwsh", "-NoLogo", "-NoProfile", "-NonInteractive", "-Command"]
+    else:
+        die("unsupported shell: expected bash or pwsh")
+
     environment = os.environ | req["env"]
     command = [
         "/usr/bin/timeout", "--kill-after=2s", f'{req["timeout_sec"]}s',
         "/usr/bin/env", "-i", "--",
         *(f"{k}={v}" for k, v in environment.items()),
-        "/bin/bash", "-c", req["command"],
+        *shell_args, req["command"],
     ]
     exit_code = subprocess.call(command, cwd=cwd, stdin=subprocess.DEVNULL)
     sys.exit(128 - exit_code if exit_code < 0 else exit_code)

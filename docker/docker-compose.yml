@@ -148,7 +148,7 @@ services:
       - shellbox_workspace:/workspace
       - "./sandbox/workspace/AGENTS.md:/workspace/AGENTS.md:ro"
     healthcheck:
-      test: ["CMD", "bash", "-c", "test -w /workspace && command -v bash >/dev/null && command -v jq >/dev/null && test -r /usr/local/bin/sandbox-run.py && mkdir -p /workspace/tmp"]
+      test: ["CMD", "bash", "-c", "test -w /workspace && command -v bash >/dev/null && command -v pwsh >/dev/null && command -v jq >/dev/null && test -r /usr/local/bin/sandbox-run.py && mkdir -p /workspace/tmp"]
       interval: 5s
       timeout: 3s
       retries: 6

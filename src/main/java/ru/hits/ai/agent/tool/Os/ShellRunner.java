@@ -32,14 +32,14 @@ public final class ShellRunner {
     public record Result(int exitCode, String stdout, String stderr,
                          boolean truncated, long durationMs) {}
 
-    public Result run(String command, String cwd, Map<String,String> env,
+    public Result run(String command, String shell, String cwd, Map<String,String> env,
                       long timeoutSec) throws IOException, InterruptedException {
         List<String> cmd = new ArrayList<>(List.of("docker"));
         if (!dockerContext.isBlank()) cmd.addAll(List.of("--context", dockerContext));
         cmd.addAll(List.of("exec", "-i", container, "python3", "/usr/local/bin/sandbox-run.py"));
 
         byte[] request = objectMapper.writeValueAsBytes(Map.of(
-                "command", command, "cwd", cwd, "env", env, "timeout_sec", timeoutSec));
+                "command", command, "shell", shell, "cwd", cwd, "env", env, "timeout_sec", timeoutSec));
 
         long start = System.nanoTime();
         Process p = new ProcessBuilder(cmd).start();
