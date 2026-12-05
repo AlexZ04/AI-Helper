@@ -4,6 +4,7 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
 import ru.hits.ai.application.enums.SessionPlatform;
+import ru.hits.ai.application.models.calendar.CalendarSubscriptionRequest;
 import ru.hits.ai.application.models.memory.MemoryResult;
 import ru.hits.ai.application.models.image.ChatImage;
 import ru.hits.ai.application.models.audio.GeneratedSpeech;
@@ -67,6 +68,10 @@ public class ToolExecutionContext {
 
     @Getter
     private String finalAnswer;
+
+    @Getter
+    @Setter
+    private CalendarSubscriptionRequest pendingCalendarSubscription;
 
     public void completeRequest(String answer) {
         finalAnswer = answer;

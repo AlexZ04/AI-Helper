@@ -119,7 +119,8 @@ public class Agent {
         }
         toolContext.getActiveSkills().keySet().forEach(name ->
                 notifications.add(AgentMessages.SKILL_LOADED_NOTICE.formatted(name)));
-        return new AgentResponse(answer, List.copyOf(notifications), toolContext.getGeneratedImages(), toolContext.getGeneratedSpeech());
+        return new AgentResponse(answer, List.copyOf(notifications), toolContext.getGeneratedImages(),
+                toolContext.getGeneratedSpeech(), toolContext.getPendingCalendarSubscription());
     }
 
     private List<ChatMessageRequest> processRequest(SessionContext context, List<ChatToolDefinition> tools) {

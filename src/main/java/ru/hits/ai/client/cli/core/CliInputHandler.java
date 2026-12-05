@@ -10,6 +10,7 @@ import ru.hits.ai.application.service.command.AgentCommandService;
 import ru.hits.ai.application.service.github.GitHubSetupService;
 import ru.hits.ai.client.cli.conversation.CliConversationService;
 import ru.hits.ai.client.cli.conversation.CliSessionService;
+import ru.hits.ai.client.cli.conversation.CliTelegramVerificationHandler;
 import ru.hits.ai.client.cli.terminal.CliTerminal;
 import ru.hits.ai.client.cli.settings.CliMessages;
 import ru.hits.ai.application.messages.AgentMessages;
@@ -29,11 +30,17 @@ public class CliInputHandler {
     private final CliConversationService conversationService;
     private final CliSessionService sessions;
     private final GitHubSetupService gitHubSetupService;
+    private final CliTelegramVerificationHandler telegramVerification;
 
     private List<AgentCommandSelection> options = List.of();
 
     public void handle(CliTerminal terminal, String input) {
         String text = input.strip();
+        if (CliMessages.VERIFY_TELEGRAM_COMMAND.equals(text)) {
+            options = List.of();
+            telegramVerification.verify(terminal);
+            return;
+        }
         Optional<String> intercepted = gitHubSetupService.intercept(SessionPlatform.CLI, CliSessionService.LOCAL_USER_ID, text);
         if (intercepted.isPresent()) {
             terminal.println(intercepted.get());
@@ -73,6 +80,7 @@ public class CliInputHandler {
         String reply = result.getText();
         if (AgentCommands.HELP.getValue().equals(input.split("\\s+", 2)[0])) {
             reply += "\n" + CliMessages.EXIT_COMMAND + " - " + CliMessages.EXIT_DESCRIPTION
+                    + "\n" + CliMessages.VERIFY_TELEGRAM_COMMAND + " - " + CliMessages.VERIFY_TELEGRAM_DESCRIPTION
                     + "\n\n" + CliMessages.HELP_ATTACHMENTS;
         }
         terminal.println(reply);

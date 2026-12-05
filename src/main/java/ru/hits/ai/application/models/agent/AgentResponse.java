@@ -4,6 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import ru.hits.ai.application.models.image.ChatImage;
 import ru.hits.ai.application.models.audio.GeneratedSpeech;
+import ru.hits.ai.application.models.calendar.CalendarSubscriptionRequest;
 
 import java.util.List;
 import java.util.Optional;
@@ -16,8 +17,9 @@ public class AgentResponse {
     private final List<String> notifications;
     private final List<ChatImage> images;
     private final List<GeneratedSpeech> speech;
+    private final CalendarSubscriptionRequest pendingCalendarSubscription;
 
     public AgentResponse(Optional<String> text, List<String> notifications) {
-        this(text, notifications, List.of(), List.of());
+        this(text, notifications, List.of(), List.of(), null);
     }
 }

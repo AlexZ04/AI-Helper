@@ -226,6 +226,24 @@ public class TelegramClient {
         return end;
     }
 
+    public boolean sendVerificationCode(long chatId, String code) {
+        if (token == null || !token.matches("[0-9]+:[A-Za-z0-9_-]+")) {
+            return false;
+        }
+        var sender = new TelegramBot.Builder(token)
+                .apiUrl(settings.getApiBaseUrl().replaceFirst("/+$", "") + "/bot")
+                .okHttpClient(new okhttp3.OkHttpClient.Builder().callTimeout(10, TimeUnit.SECONDS).build())
+                .build();
+        try {
+            return sender.execute(new SendMessage(chatId, "Код подтверждения Telegram для CLI: " + code + ". Действует 5 минут.")).isOk();
+        } catch (RuntimeException failure) {
+            log.warn("Ошибка отправки кода подтверждения Telegram: {}", failure.getClass().getSimpleName());
+            return false;
+        } finally {
+            sender.shutdown();
+        }
+    }
+
     public int sendReminder(long chatId, String text) {
         if (!isConfigured()) {
             return 503;

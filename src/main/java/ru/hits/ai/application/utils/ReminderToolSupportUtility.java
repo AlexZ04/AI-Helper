@@ -15,8 +15,7 @@ import java.util.UUID;
 @UtilityClass
 public class ReminderToolSupportUtility {
 
-    public final String RECIPIENT_REQUIRED = "Напоминания доставляются в личный чат Telegram, но чат получателя не определён. "
-            + "Авторизуйтесь в боте или задайте идентификатор чата в ai-helper.cli.telegram-user-id.";
+    public final String RECIPIENT_REQUIRED = "Напоминания доставляются в личный чат Telegram. В CLI подтвердите получателя командой /verify_telegram.";
 
     public Map<String, Object> buildReminderFields() {
         return Map.of(

@@ -20,9 +20,11 @@ public class CliMessages {
     public final String EMPTY_SESSION_STATUS = "Диалог начнётся с первым сообщением · модель: %s";
     public final String CHOOSE_OPTION = "Введите номер варианта:";
     public final String NO_OPTION = "Варианта с номером %s нет. Введите номер из списка или новое сообщение.";
+    public final String VERIFY_TELEGRAM_COMMAND = "/verify_telegram";
+    public final String VERIFY_TELEGRAM_DESCRIPTION = "Подтвердить Telegram для уведомлений.";
     public final String REMINDERS_TO_TELEGRAM = "Напоминания из CLI доставляются в ваш Telegram.";
     public final String REMINDERS_UNAVAILABLE =
-            "Напоминания недоступны: не найден ваш чат в Telegram. Авторизуйтесь в боте или задайте ai-helper.cli.telegram-user-id.";
+            "Чтобы получать напоминания, подтвердите Telegram командой /verify_telegram.";
     public final String IMAGE_UNREADABLE = "Не удалось прочитать изображение %s. Нужен файл PNG/JPEG до 10 МБ и 20 мегапикселей.";
     public final String IMAGE_SAVED = "Изображение сохранено: %s";
     public final String SPEECH_SAVED = "Озвучка сохранена: %s";

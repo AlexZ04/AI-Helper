@@ -55,6 +55,10 @@ public class CalendarSubscriptionService {
         return subscription.isPresent();
     }
 
+    public boolean hasSubscription(SessionPlatform platform, String userId, NbaTeam team) {
+        return subscriptions.findByPlatformAndPlatformUserIdAndTeam(platform, userId, team).isPresent();
+    }
+
     public CalendarSchedule getSchedule(NbaTeam team) {
         return schedules.findById(team).orElseThrow();
     }

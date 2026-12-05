@@ -3,8 +3,11 @@ package ru.hits.ai.agent.tool.calendar;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import ru.hits.ai.agent.tool.Tool;
+import ru.hits.ai.application.enums.SessionPlatform;
 import ru.hits.ai.application.models.tool.ToolExecutionContext;
 import ru.hits.ai.application.service.calendar.CalendarEventsService;
+import ru.hits.ai.application.service.calendar.CalendarSubscriptionService;
+import ru.hits.ai.application.service.scheduler.ReminderRecipientService;
 import ru.hits.ai.application.utils.CalendarToolSupportUtility;
 import tools.jackson.databind.JsonNode;
 
@@ -15,6 +18,8 @@ import java.util.Map;
 public class CalendarEventsTool implements Tool {
 
     private final CalendarEventsService events;
+    private final CalendarSubscriptionService subscriptions;
+    private final ReminderRecipientService recipients;
 
     @Override
     public String getName() {
@@ -43,6 +48,13 @@ public class CalendarEventsTool implements Tool {
             var team = CalendarToolSupportUtility.readTeam(arguments);
             var timezone = CalendarToolSupportUtility.readTimezone(arguments, false);
             int limit = CalendarToolSupportUtility.readLimit(arguments);
+            if (context.getPlatform() == SessionPlatform.CLI) {
+                var telegramId = recipients.findOwnerTelegramUserId()
+                        .filter(id -> subscriptions.hasSubscription(SessionPlatform.TELEGRAM, id, team));
+                if (telegramId.isPresent()) {
+                    return events.renderUpcoming(SessionPlatform.TELEGRAM, telegramId.get(), team, timezone, limit);
+                }
+            }
             return events.renderUpcoming(context.getPlatform(), context.getPlatformUserId(), team, timezone, limit);
         } catch (IllegalArgumentException failure) {
             return failure.getMessage();

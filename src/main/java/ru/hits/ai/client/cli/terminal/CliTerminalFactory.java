@@ -102,6 +102,7 @@ public class CliTerminalFactory {
         }
         Map<String, String> commands = new LinkedHashMap<>();
         commands.put(CliMessages.EXIT_COMMAND, CliMessages.EXIT_DESCRIPTION);
+        commands.put(CliMessages.VERIFY_TELEGRAM_COMMAND, CliMessages.VERIFY_TELEGRAM_DESCRIPTION);
         for (AgentCommands command : AgentCommands.values()) {
             commands.put(command.getValue(), command.getDescription());
         }

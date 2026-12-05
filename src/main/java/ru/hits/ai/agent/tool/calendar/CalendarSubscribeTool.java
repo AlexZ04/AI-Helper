@@ -5,9 +5,10 @@ import org.springframework.stereotype.Component;
 import ru.hits.ai.agent.tool.Tool;
 import ru.hits.ai.application.enums.NbaTeam;
 import ru.hits.ai.application.enums.SessionPlatform;
+import ru.hits.ai.application.models.calendar.CalendarSubscriptionRequest;
 import ru.hits.ai.application.models.tool.ToolExecutionContext;
-import ru.hits.ai.application.service.calendar.CalendarSubscriptionService;
-import ru.hits.ai.application.service.calendar.CalendarSyncService;
+import ru.hits.ai.application.service.calendar.CalendarSubscribeHandler;
+import ru.hits.ai.application.service.scheduler.ReminderRecipientService;
 import ru.hits.ai.application.utils.CalendarToolSupportUtility;
 import tools.jackson.databind.JsonNode;
 
@@ -20,8 +21,8 @@ public class CalendarSubscribeTool implements Tool {
 
     private static final int MAX_NOTIFY_MINUTES = 10_080;
 
-    private final CalendarSubscriptionService subscriptions;
-    private final CalendarSyncService syncService;
+    private final CalendarSubscribeHandler subscriptions;
+    private final ReminderRecipientService recipients;
 
     @Override
     public String getName() {
@@ -61,29 +62,20 @@ public class CalendarSubscribeTool implements Tool {
             return failure.getMessage();
         }
 
-        if (notifyMinutesBefore != null && notifyMinutesBefore > 0 && context.getPlatform() != SessionPlatform.TELEGRAM) {
-            return "Уведомления о матчах доступны в Telegram.";
+        var request = new CalendarSubscriptionRequest(team, timezone, notifyMinutesBefore);
+        if (context.getPlatform() == SessionPlatform.CLI) {
+            var telegramId = recipients.findOwnerTelegramUserId();
+            if (telegramId.isPresent()) {
+                return subscriptions.subscribe(SessionPlatform.TELEGRAM, telegramId.get(), request);
+            }
+            if (notifyMinutesBefore != null && notifyMinutesBefore > 0) {
+                String message = "Для уведомлений о матчах нужно подтвердить Telegram в терминале.";
+                context.setPendingCalendarSubscription(request);
+                context.completeRequest(message);
+                return message;
+            }
         }
-
-        var subscription = subscriptions.subscribe(context.getPlatform(), context.getPlatformUserId(), team, timezone,
-                notifyMinutesBefore);
-        syncService.syncAfterSubscribe(team);
-        var schedule = subscriptions.getSchedule(team);
-        String message = "Подписка на %s сохранена. Часовой пояс %s.".formatted(team.getDisplayName(),
-                subscription.getTimezone());
-
-        if (subscription.getNotifyMinutesBefore() != null) {
-            message += " Уведомления в Telegram включены. Интервал до матча — %d мин."
-                    .formatted(subscription.getNotifyMinutesBefore());
-        } else if (notifyMinutesBefore != null) {
-            message += " Уведомления отключены.";
-        }
-
-        if (schedule.getLastSuccessfulSyncAt() == null) {
-            return message + (schedule.getLastError() == null ? " Расписание ещё загружается."
-                    : " Источник расписания недоступен. Агент повторит обновление автоматически.");
-        }
-        return message;
+        return subscriptions.subscribe(context.getPlatform(), context.getPlatformUserId(), request);
     }
 
     private Integer readNotifyMinutesBefore(JsonNode arguments) {

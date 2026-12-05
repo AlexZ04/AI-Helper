@@ -4,8 +4,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import ru.hits.ai.agent.tool.Tool;
 import ru.hits.ai.application.enums.NbaTeam;
+import ru.hits.ai.application.enums.SessionPlatform;
 import ru.hits.ai.application.models.tool.ToolExecutionContext;
 import ru.hits.ai.application.service.calendar.CalendarSubscriptionService;
+import ru.hits.ai.application.service.scheduler.ReminderRecipientService;
 import ru.hits.ai.application.utils.CalendarToolSupportUtility;
 import tools.jackson.databind.JsonNode;
 
@@ -16,6 +18,7 @@ import java.util.Map;
 public class CalendarUnsubscribeTool implements Tool {
 
     private final CalendarSubscriptionService subscriptions;
+    private final ReminderRecipientService recipients;
 
     @Override
     public String getName() {
@@ -44,7 +47,11 @@ public class CalendarUnsubscribeTool implements Tool {
         } catch (IllegalArgumentException failure) {
             return failure.getMessage();
         }
-        return subscriptions.unsubscribe(context.getPlatform(), context.getPlatformUserId(), team)
+        boolean removedFromTelegram = context.getPlatform() == SessionPlatform.CLI
+                && recipients.findOwnerTelegramUserId()
+                .map(id -> subscriptions.unsubscribe(SessionPlatform.TELEGRAM, id, team))
+                .orElse(false);
+        return (removedFromTelegram || subscriptions.unsubscribe(context.getPlatform(), context.getPlatformUserId(), team))
                 ? "Подписка на " + team.getDisplayName() + " удалена."
                 : "У вас нет подписки на " + team.getDisplayName() + ".";
     }

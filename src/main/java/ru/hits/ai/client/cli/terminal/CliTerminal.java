@@ -50,6 +50,16 @@ public final class CliTerminal implements AutoCloseable {
         return reader.readLine(CliMessages.PROMPT);
     }
 
+    public String readSecret(String prompt) {
+        Object previous = reader.getVariable(LineReader.DISABLE_HISTORY);
+        reader.setVariable(LineReader.DISABLE_HISTORY, true);
+        try {
+            return reader.readLine(prompt, '*');
+        } finally {
+            reader.setVariable(LineReader.DISABLE_HISTORY, previous);
+        }
+    }
+
     public void println(String text) {
         print(text + "\n");
     }

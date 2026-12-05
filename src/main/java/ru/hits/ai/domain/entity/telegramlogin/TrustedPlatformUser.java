@@ -42,4 +42,6 @@ public class TrustedPlatformUser {
     @Column(nullable = false, insertable = false, updatable = false)
     private Instant loggedInAt;
 
+    private Instant cliVerifiedAt;
+
 }
