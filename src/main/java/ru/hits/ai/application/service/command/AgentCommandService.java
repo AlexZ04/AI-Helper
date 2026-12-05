@@ -6,7 +6,7 @@ import org.springframework.stereotype.Service;
 import ru.hits.ai.application.enums.SessionPlatform;
 import ru.hits.ai.application.models.command.AgentCommandResult;
 import ru.hits.ai.application.processor.AgentCommandProcessor;
-import ru.hits.ai.client.telegram.settings.TelegramMessages;
+import ru.hits.ai.application.messages.AgentMessages;
 
 import java.util.List;
 import java.util.Map;
@@ -36,7 +36,7 @@ public class AgentCommandService {
             processor = processorsMap.get(command.replace('_', '-'));
         }
         if (processor == null) {
-            return new AgentCommandResult(TelegramMessages.UNKNOWN_COMMAND);
+            return new AgentCommandResult(AgentMessages.UNKNOWN_COMMAND);
         }
 
         return processor.process(platform, platformUserId, arguments);

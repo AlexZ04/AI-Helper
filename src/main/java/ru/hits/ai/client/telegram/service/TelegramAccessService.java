@@ -3,7 +3,7 @@ package ru.hits.ai.client.telegram.service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import ru.hits.ai.client.telegram.common.enums.Platform;
+import ru.hits.ai.application.enums.SessionPlatform;
 import ru.hits.ai.domain.entity.telegramlogin.TelegramLoginAttempt;
 import ru.hits.ai.domain.entity.telegramlogin.TrustedPlatformUser;
 import ru.hits.ai.domain.repository.TelegramLoginAttemptRepository;
@@ -19,7 +19,7 @@ public class TelegramAccessService {
     private final TelegramLoginAttemptRepository loginAttemptsRepository;
 
     public boolean isUserTrusted(long userId) {
-        return trustedUsersRepository.existsByPlatformAndPlatformUserId(Platform.TELEGRAM, Long.toString(userId));
+        return trustedUsersRepository.existsByPlatformAndPlatformUserId(SessionPlatform.TELEGRAM, Long.toString(userId));
     }
 
     @Transactional
@@ -43,7 +43,7 @@ public class TelegramAccessService {
     public void grantAccessByUserId(long userId) {
         if (!isUserTrusted(userId)) {
             TrustedPlatformUser trustedUser = new TrustedPlatformUser()
-                    .setPlatform(Platform.TELEGRAM)
+                    .setPlatform(SessionPlatform.TELEGRAM)
                     .setPlatformUserId(Long.toString(userId));
             trustedUsersRepository.save(trustedUser);
         }

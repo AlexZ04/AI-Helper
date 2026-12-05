@@ -1,4 +1,4 @@
-package ru.hits.ai.client.cli.core;
+package ru.hits.ai.client.cli.input;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -21,7 +21,7 @@ import java.util.regex.Pattern;
 
 @Service
 @RequiredArgsConstructor
-public class CliInputService {
+public class CliMessageParser {
 
     private static final String DEFAULT_CAPTION = "Опиши, что изображено на картинке.";
     private static final Pattern ATTACHMENT = Pattern.compile("@(?:\"([^\"]+)\"|(\\S+))");
@@ -29,7 +29,7 @@ public class CliInputService {
 
     private final ImageProcessor imageProcessor;
 
-    public ChatMessageRequest read(String text) {
+    public ChatMessageRequest parse(String text) {
         List<ChatImage> images = new ArrayList<>();
         StringBuilder caption = new StringBuilder();
         Matcher matcher = ATTACHMENT.matcher(text);

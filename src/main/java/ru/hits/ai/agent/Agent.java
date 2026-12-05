@@ -23,7 +23,7 @@ import ru.hits.ai.application.service.session.SessionHistoryService;
 import ru.hits.ai.application.service.tool.ToolExecutorService;
 import ru.hits.ai.application.utils.AgentMessageUtils;
 import ru.hits.ai.application.utils.MarketplaceAnswerFormat;
-import ru.hits.ai.client.telegram.settings.TelegramMessages;
+import ru.hits.ai.application.messages.AgentMessages;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -108,17 +108,17 @@ public class Agent {
 
         if (toolContext.isModelPaymentRequired()) {
             if (answer.isPresent()) {
-                notifications.add(TelegramMessages.MODEL_PAYMENT_REQUIRED);
+                notifications.add(AgentMessages.MODEL_PAYMENT_REQUIRED);
             } else {
-                answer = Optional.of(TelegramMessages.MODEL_PAYMENT_REQUIRED);
+                answer = Optional.of(AgentMessages.MODEL_PAYMENT_REQUIRED);
             }
         }
 
         if (toolContext.isMemoryChanged()) {
-            notifications.add(TelegramMessages.MEMORY_UPDATED_NOTICE);
+            notifications.add(AgentMessages.MEMORY_UPDATED_NOTICE);
         }
         toolContext.getActiveSkills().keySet().forEach(name ->
-                notifications.add(TelegramMessages.SKILL_LOADED_NOTICE.formatted(name)));
+                notifications.add(AgentMessages.SKILL_LOADED_NOTICE.formatted(name)));
         return new AgentResponse(answer, List.copyOf(notifications), toolContext.getGeneratedImages(), toolContext.getGeneratedSpeech());
     }
 
@@ -233,7 +233,7 @@ public class Agent {
 
     private ChatMessageRequest unavailableFinalAnswer(List<ChatMessageRequest> messages) {
         String text = messages.isEmpty()
-                ? TelegramMessages.AGENT_EMPTY_ANSWER : TelegramMessages.AGENT_FINAL_ANSWER_UNAVAILABLE;
+                ? AgentMessages.AGENT_EMPTY_ANSWER : AgentMessages.AGENT_FINAL_ANSWER_UNAVAILABLE;
         return AgentMessageUtils.createMessage(MessageRole.ASSISTANT.toApiValue(), text);
     }
 
@@ -268,7 +268,7 @@ public class Agent {
         }
 
         if (LENGTH_FINISH_REASON.equals(finishReason) && StringUtils.hasText(answer.getContent())) {
-            answer.setContent(answer.getContent() + "\n\n" + TelegramMessages.AGENT_ANSWER_INCOMPLETE);
+            answer.setContent(answer.getContent() + "\n\n" + AgentMessages.AGENT_ANSWER_INCOMPLETE);
         }
 
         return answer;

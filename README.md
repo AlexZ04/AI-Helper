@@ -84,7 +84,7 @@ CLI — второй интерфейс того же ассистента. Он
 
 Скрипт запускает собранный JAR, поэтому после изменения кода пересоберите его той же командой. JDK 21 или новее он находит сам — в `JAVA_HOME`, в `PATH` и в стандартных папках установки — и передаёт JAR флаг `--cli`. В Linux и macOS то же делает `bash cli.sh`. Параметры приложения можно передать скрипту, например `.\cli.bat --ai-helper.cli.ansi=never`.
 
-Флаг включает [профиль `cli`](src/main/resources/application-cli.yaml): экземпляр не опрашивает Telegram, не занимает порт 8080 и не выполняет фоновые задачи. Поэтому CLI работает одновременно с основным приложением из IntelliJ. Ключ доступа не запрашивается: тот, кто запускает приложение с `.env`, уже имеет доступ к базе.
+Флаг `--cli` включает `ai-helper.cli.enabled` для текущего запуска. Для запуска из IDE установите `ai-helper.cli.enabled: true` в [`application.yaml`](src/main/resources/application.yaml) или передайте `--ai-helper.cli.enabled=true` в аргументах. Экземпляр CLI не опрашивает Telegram, не занимает порт 8080 и не выполняет фоновые задачи. Для одновременной работы с Telegram оставьте в конфиге значение false и включайте CLI флагом отдельного запуска. Ключ доступа не запрашивается: тот, кто запускает приложение с `.env`, уже имеет доступ к базе.
 
 В терминале доступны те же команды, что и в Telegram, и `/exit`. После команды с вариантами (`/sessions`, `/change_model`) введите номер варианта. Tab дополняет команду, стрелки ↑ и ↓ листают историю ввода. Пока идёт запрос, в строке показывается текущий этап.
 
@@ -100,6 +100,7 @@ CLI — второй интерфейс того же ассистента. Он
 
 | Настройка `ai-helper.cli` | По умолчанию | Что задаёт |
 | --- | --- | --- |
+| `enabled` | `false` | Запуск интерфейса CLI. |
 | `ansi` | `auto` | Оформление вывода: `auto`, `always` или `never`. |
 | `history-file` | `${user.home}/.ai-helper/history` | Файл истории ввода. |
 | `output-directory` | `${user.home}/.ai-helper/output` | Каталог для сгенерированных картинок и озвучки. |
@@ -327,7 +328,6 @@ ai-helper:
 | --- | --- |
 | [`.env.example`](.env.example) | Шаблон переменных. Рабочие значения находятся в локальном `.env`. |
 | [`application.yaml`](src/main/resources/application.yaml) | Промпты, модель по умолчанию, окно контекста, расписания, настройки Telegram, CLI, песочницы и интеграций. |
-| [`application-cli.yaml`](src/main/resources/application-cli.yaml) | Профиль CLI: включает терминал и отключает для экземпляра Telegram, веб-сервер и фоновые задачи. |
 | [`docker/litellm/config.yaml`](docker/litellm/config.yaml) | Алиасы и маршрутизация OpenRouter, включая модель эмбеддингов. Список моделей в Telegram определяется перечислением [`AiModel`](src/main/java/ru/hits/ai/application/enums/AiModel.java). |
 | [`docker/docker-compose.yml`](docker/docker-compose.yml) | Образы, тома, сеть и проверки готовности PostgreSQL, LiteLLM и песочницы. |
 

@@ -8,7 +8,7 @@ import ru.hits.ai.application.models.command.AgentCommandResult;
 import ru.hits.ai.application.processor.AgentCommandProcessor;
 import ru.hits.ai.application.service.session.SessionService;
 import ru.hits.ai.application.utils.SessionDisplayUtils;
-import ru.hits.ai.client.telegram.settings.TelegramMessages;
+import ru.hits.ai.application.messages.AgentMessages;
 
 @Service
 @RequiredArgsConstructor
@@ -19,8 +19,8 @@ public class CurrentSessionCommandProcessor implements AgentCommandProcessor {
     @Override
     public AgentCommandResult process(SessionPlatform platform, String platformUserId, String arguments) {
         String text = sessionService.findActiveSession(platform, platformUserId)
-                .map(session -> TelegramMessages.CURRENT_SESSION_DETAILS.formatted(SessionDisplayUtils.formatSession(session)))
-                .orElse(TelegramMessages.NO_ACTIVE_SESSION);
+                .map(session -> AgentMessages.CURRENT_SESSION_DETAILS.formatted(SessionDisplayUtils.formatSession(session)))
+                .orElse(AgentMessages.NO_ACTIVE_SESSION);
         return new AgentCommandResult(text);
     }
 

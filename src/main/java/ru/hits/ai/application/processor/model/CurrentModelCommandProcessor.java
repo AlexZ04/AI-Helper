@@ -8,7 +8,7 @@ import ru.hits.ai.application.enums.SessionPlatform;
 import ru.hits.ai.application.models.command.AgentCommandResult;
 import ru.hits.ai.application.processor.AgentCommandProcessor;
 import ru.hits.ai.application.service.session.SessionService;
-import ru.hits.ai.client.telegram.settings.TelegramMessages;
+import ru.hits.ai.application.messages.AgentMessages;
 
 @Service
 @RequiredArgsConstructor
@@ -22,7 +22,7 @@ public class CurrentModelCommandProcessor implements AgentCommandProcessor {
         String model = AiModel.findByAlias(alias)
                 .map(option -> option.getLabel() + " - " + option.getDescription())
                 .orElse(alias);
-        return new AgentCommandResult(TelegramMessages.CURRENT_MODEL.formatted(model));
+        return new AgentCommandResult(AgentMessages.CURRENT_MODEL.formatted(model));
     }
 
     @Override

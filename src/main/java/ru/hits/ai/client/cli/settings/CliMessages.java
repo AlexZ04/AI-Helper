@@ -12,6 +12,9 @@ public class CliMessages {
     public final String BANNER = "AI-Helper CLI";
     public final String HINT = "/help покажет список доступных команд, /exit завершит работу.";
     public final String PROMPT = "> ";
+    public final String HELP_ATTACHMENTS =
+            "Чтобы приложить изображение PNG/JPEG до 10 МБ и 20 мегапикселей, укажите путь к файлу через @, "
+            + "например @C:\\shots\\diagram.png или @\"C:\\Мои документы\\diagram.png\". Путь с пробелами заключайте в кавычки.";
     public final String EXIT_DESCRIPTION = "Завершить работу CLI.";
     public final String SESSION_STATUS = "Диалог: «%s» · модель: %s";
     public final String EMPTY_SESSION_STATUS = "Диалог начнётся с первым сообщением · модель: %s";

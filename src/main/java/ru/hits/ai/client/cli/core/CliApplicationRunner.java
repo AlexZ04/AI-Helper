@@ -10,12 +10,12 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Component;
-import ru.hits.ai.application.enums.SessionPlatform;
 import ru.hits.ai.application.service.scheduler.ReminderRecipientService;
-import ru.hits.ai.application.service.session.SessionService;
+import ru.hits.ai.client.cli.conversation.CliSessionService;
 import ru.hits.ai.client.cli.settings.CliMessages;
-import ru.hits.ai.client.cli.settings.CliSettings;
-import ru.hits.ai.client.telegram.settings.TelegramMessages;
+import ru.hits.ai.client.cli.terminal.CliTerminal;
+import ru.hits.ai.client.cli.terminal.CliTerminalFactory;
+import ru.hits.ai.application.messages.AgentMessages;
 
 import java.util.Locale;
 
@@ -23,20 +23,19 @@ import java.util.Locale;
 @Component
 @ConditionalOnProperty(prefix = "ai-helper.cli", name = "enabled", havingValue = "true")
 @RequiredArgsConstructor
-public class CliRunner implements ApplicationRunner {
+public class CliApplicationRunner implements ApplicationRunner {
 
-    private final CliSettings settings;
-    private final CliAdapter adapter;
-    private final SessionService sessionService;
+    private final CliTerminalFactory terminalFactory;
+    private final CliInputHandler inputHandler;
+    private final CliSessionService sessions;
     private final ReminderRecipientService reminderRecipientService;
     private final ApplicationContext context;
 
     @Override
     public void run(ApplicationArguments args) {
-        try (CliTerminal terminal = CliTerminal.open(settings)) {
+        try (CliTerminal terminal = terminalFactory.open()) {
             printBanner(terminal);
-            boolean running = true;
-            while (running) {
+            while (true) {
                 String input;
                 try {
                     input = terminal.readLine();
@@ -52,10 +51,10 @@ public class CliRunner implements ApplicationRunner {
                     break;
                 }
                 try {
-                    adapter.handle(terminal, text);
+                    inputHandler.handle(terminal, text);
                 } catch (RuntimeException failure) {
                     log.warn("Ошибка обработки ввода CLI: {}", failure.getClass().getSimpleName());
-                    terminal.println(TelegramMessages.AGENT_UNAVAILABLE);
+                    terminal.println(AgentMessages.AGENT_UNAVAILABLE);
                 }
             }
         }
@@ -64,8 +63,8 @@ public class CliRunner implements ApplicationRunner {
 
     private void printBanner(CliTerminal terminal) {
         terminal.println(CliMessages.BANNER);
-        sessionService.activateLatestSession(SessionPlatform.CLI, CliSettings.USER_ID);
-        terminal.println(adapter.describeSession());
+        sessions.activateLatestSession();
+        terminal.println(sessions.describeActiveSession());
         terminal.println(reminderRecipientService.findOwnerTelegramUserId().isPresent()
                 ? CliMessages.REMINDERS_TO_TELEGRAM : CliMessages.REMINDERS_UNAVAILABLE);
         terminal.println(CliMessages.HINT);

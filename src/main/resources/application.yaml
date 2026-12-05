@@ -218,7 +218,7 @@ ai-helper:
     max-login-attempts: 5
     login-window-seconds: 600
   cli:
-    enabled: false
+    enabled: true
     ansi: auto
     telegram-user-id: "${CLI_TELEGRAM_USER_ID:}"
     history-file: "${user.home}/.ai-helper/history"

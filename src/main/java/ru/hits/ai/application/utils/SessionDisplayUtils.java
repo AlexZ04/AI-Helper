@@ -4,7 +4,7 @@ import lombok.experimental.UtilityClass;
 import ru.hits.ai.application.enums.AgentCommands;
 import ru.hits.ai.application.models.command.AgentCommandResult;
 import ru.hits.ai.application.models.command.AgentCommandSelection;
-import ru.hits.ai.client.telegram.settings.TelegramMessages;
+import ru.hits.ai.application.messages.AgentMessages;
 import ru.hits.ai.domain.entity.session.Session;
 
 import java.time.ZoneId;
@@ -37,7 +37,7 @@ public class SessionDisplayUtils {
             text.append('\n').append(selections.size() + 1).append(". ")
                     .append(display);
             if (session.getId().equals(activeSessionId)) {
-                text.append(TelegramMessages.CURRENT_SESSION_MARKER);
+                text.append(AgentMessages.CURRENT_SESSION_MARKER);
             }
             String title = session.getTitle();
             String label = titleCounts.get(title.toLowerCase(Locale.ROOT)) > 1 ? display : title;

@@ -10,7 +10,7 @@ import ru.hits.ai.application.models.command.AgentCommandResult;
 import ru.hits.ai.application.models.command.AgentCommandSelection;
 import ru.hits.ai.application.processor.AgentCommandProcessor;
 import ru.hits.ai.application.service.session.SessionService;
-import ru.hits.ai.client.telegram.settings.TelegramMessages;
+import ru.hits.ai.application.messages.AgentMessages;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -32,7 +32,7 @@ public class ChangeModelCommandProcessor implements AgentCommandProcessor {
             List<AgentCommandSelection> selections = Arrays.stream(ModelFamily.values())
                     .map(family -> new AgentCommandSelection(family.getLabel(), command().getValue() + " " + family.getKey()))
                     .toList();
-            return new AgentCommandResult(TelegramMessages.CHOOSE_MODEL_FAMILY, selections, null);
+            return new AgentCommandResult(AgentMessages.CHOOSE_MODEL_FAMILY, selections, null);
         }
         for (ModelFamily family : ModelFamily.values()) {
             if (family.getKey().equals(option)) {
@@ -44,13 +44,13 @@ public class ChangeModelCommandProcessor implements AgentCommandProcessor {
         return AiModel.findByAlias(alias)
                 .map(model -> {
                     sessionService.selectModel(platform, platformUserId, model);
-                    return new AgentCommandResult(TelegramMessages.MODEL_CHANGED.formatted(model.getLabel()));
+                    return new AgentCommandResult(AgentMessages.MODEL_CHANGED.formatted(model.getLabel()));
                 })
-                .orElseGet(() -> new AgentCommandResult(TelegramMessages.UNKNOWN_MODEL));
+                .orElseGet(() -> new AgentCommandResult(AgentMessages.UNKNOWN_MODEL));
     }
 
     private AgentCommandResult listModels(ModelFamily family, String activeModel) {
-        StringBuilder text = new StringBuilder(TelegramMessages.CHOOSE_MODEL.formatted(family.getLabel()));
+        StringBuilder text = new StringBuilder(AgentMessages.CHOOSE_MODEL.formatted(family.getLabel()));
         List<AgentCommandSelection> selections = new ArrayList<>();
         for (AiModel model : AiModel.values()) {
             if (model.getFamily() != family) {
@@ -58,11 +58,11 @@ public class ChangeModelCommandProcessor implements AgentCommandProcessor {
             }
             text.append("\n\n").append(model.getLabel()).append(" - ").append(model.getDescription());
             if (model.getAlias().equals(activeModel)) {
-                text.append(TelegramMessages.CURRENT_MODEL_MARKER);
+                text.append(AgentMessages.CURRENT_MODEL_MARKER);
             }
             selections.add(new AgentCommandSelection(model.getLabel(), command().getValue() + " " + SELECT_MODEL + model.getAlias()));
         }
-        selections.add(new AgentCommandSelection(TelegramMessages.ALL_MODEL_FAMILIES, command().getValue()));
+        selections.add(new AgentCommandSelection(AgentMessages.ALL_MODEL_FAMILIES, command().getValue()));
         return new AgentCommandResult(text.toString(), List.copyOf(selections), null);
     }
 

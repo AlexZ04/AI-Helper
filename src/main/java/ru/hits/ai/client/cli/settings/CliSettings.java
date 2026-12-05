@@ -12,13 +12,9 @@ import org.springframework.validation.annotation.Validated;
 @ConfigurationProperties(prefix = "ai-helper.cli")
 public class CliSettings {
 
-    public static final String USER_ID = "local";
-
     private boolean enabled;
 
     private String ansi;
-
-    private String telegramUserId;
 
     @NotBlank
     private String historyFile;

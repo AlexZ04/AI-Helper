@@ -11,6 +11,7 @@ import org.springframework.web.client.RestClientResponseException;
 import ru.hits.ai.client.litellm.LiteLlmClient;
 import ru.hits.ai.client.telegram.core.TelegramInputException;
 import ru.hits.ai.client.telegram.file.TelegramFileService;
+import ru.hits.ai.application.messages.AgentMessages;
 import ru.hits.ai.client.telegram.settings.TelegramMessages;
 
 import java.io.IOException;
@@ -53,7 +54,7 @@ public class TelegramVoiceService {
         } catch (RestClientResponseException failure) {
             int status = failure.getStatusCode().value();
             throw new TelegramInputException(status == HttpStatus.PAYMENT_REQUIRED.value()
-                    ? TelegramMessages.MODEL_PAYMENT_REQUIRED : TelegramMessages.VOICE_TRANSCRIPTION_FAILED);
+                    ? AgentMessages.MODEL_PAYMENT_REQUIRED : TelegramMessages.VOICE_TRANSCRIPTION_FAILED);
         } catch (RestClientException | HttpMessageConversionException failure) {
             throw new TelegramInputException(TelegramMessages.VOICE_TRANSCRIPTION_FAILED);
         }

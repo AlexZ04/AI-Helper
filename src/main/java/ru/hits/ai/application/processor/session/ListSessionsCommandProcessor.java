@@ -10,7 +10,7 @@ import ru.hits.ai.application.processor.AgentCommandProcessor;
 import ru.hits.ai.application.service.session.SessionService;
 import ru.hits.ai.application.utils.SessionDisplayUtils;
 import ru.hits.ai.domain.entity.session.Session;
-import ru.hits.ai.client.telegram.settings.TelegramMessages;
+import ru.hits.ai.application.messages.AgentMessages;
 
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -28,14 +28,14 @@ public class ListSessionsCommandProcessor implements AgentCommandProcessor {
     public AgentCommandResult process(SessionPlatform platform, String platformUserId, String arguments) {
         String requestedPage = arguments.strip();
         if (!requestedPage.isEmpty() && !PAGE_NUMBER.matcher(requestedPage).matches()) {
-            return new AgentCommandResult(TelegramMessages.SESSIONS_PAGE_USAGE);
+            return new AgentCommandResult(AgentMessages.SESSIONS_PAGE_USAGE);
         }
 
         int pageNumber = requestedPage.isEmpty() ? 1 : Integer.parseInt(requestedPage);
         Slice<Session> sessions = sessionService.findSessionsByRecentActivity(pageNumber - 1, PAGE_SIZE);
         if (sessions.isEmpty()) {
             return new AgentCommandResult(pageNumber == 1
-                    ? TelegramMessages.NO_SESSIONS : TelegramMessages.SESSIONS_PAGE_NOT_FOUND);
+                    ? AgentMessages.NO_SESSIONS : AgentMessages.SESSIONS_PAGE_NOT_FOUND);
         }
 
         UUID activeSessionId = sessionService.findActiveSession(platform, platformUserId)
@@ -43,7 +43,7 @@ public class ListSessionsCommandProcessor implements AgentCommandProcessor {
                 .orElse(null);
 
         String nextPageCommand = sessions.hasNext() ? command().getValue() + " " + (pageNumber + 1) : null;
-        return SessionDisplayUtils.prepareSessionSelection(TelegramMessages.SESSIONS_PAGE_HEADER.formatted(pageNumber),
+        return SessionDisplayUtils.prepareSessionSelection(AgentMessages.SESSIONS_PAGE_HEADER.formatted(pageNumber),
                 sessions.getContent(), activeSessionId, nextPageCommand);
     }
 

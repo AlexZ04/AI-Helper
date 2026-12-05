@@ -14,7 +14,7 @@ import lombok.Setter;
 import lombok.experimental.Accessors;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
-import ru.hits.ai.client.telegram.common.enums.Platform;
+import ru.hits.ai.application.enums.SessionPlatform;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -34,7 +34,7 @@ public class TrustedPlatformUser {
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     @Column(nullable = false)
-    private Platform platform;
+    private SessionPlatform platform;
 
     @Column(nullable = false)
     private String platformUserId;

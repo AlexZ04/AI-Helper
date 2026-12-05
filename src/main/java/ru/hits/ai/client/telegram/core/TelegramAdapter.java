@@ -13,6 +13,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import ru.hits.ai.application.enums.AgentCommands;
 import ru.hits.ai.application.enums.SessionPlatform;
+import ru.hits.ai.application.messages.AgentMessages;
 import ru.hits.ai.application.models.command.AgentCommandResult;
 import ru.hits.ai.application.models.command.AgentCommandSelection;
 import ru.hits.ai.application.service.command.AgentCommandService;
@@ -139,7 +140,11 @@ public class TelegramAdapter {
         AgentCommandResult result = agentCommandService.processCommand(text, SessionPlatform.TELEGRAM, Long.toString(userId));
         List<AgentCommandSelection> selections = result.getSelections();
         if (selections.isEmpty()) {
-            client.sendMessage(chatId, result.getText(), MAIN_COMMANDS);
+            String reply = result.getText();
+            if (AgentCommands.HELP.getValue().equals(text.strip().split("\\s+", 2)[0])) {
+                reply += "\n\n" + HELP_ATTACHMENTS;
+            }
+            client.sendMessage(chatId, reply, MAIN_COMMANDS);
             return;
         }
 
@@ -148,7 +153,7 @@ public class TelegramAdapter {
             keyboard.addRow(new InlineKeyboardButton(selection.getLabel()).callbackData(selection.getCommand()));
         }
         if (result.getNextPageCommand() != null) {
-            keyboard.addRow(new InlineKeyboardButton(MORE_SESSIONS).callbackData(result.getNextPageCommand()));
+            keyboard.addRow(new InlineKeyboardButton(AgentMessages.MORE_SESSIONS).callbackData(result.getNextPageCommand()));
         }
         client.sendMessage(chatId, result.getText(), keyboard);
     }

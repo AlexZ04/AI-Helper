@@ -1,4 +1,4 @@
-package ru.hits.ai.client.cli.core;
+package ru.hits.ai.client.cli.terminal;
 
 import lombok.experimental.UtilityClass;
 

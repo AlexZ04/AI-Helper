@@ -1,57 +1,57 @@
-package ru.hits.ai.client.cli.core;
+package ru.hits.ai.client.cli.conversation;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import ru.hits.ai.agent.Agent;
 import ru.hits.ai.application.enums.SessionPlatform;
 import ru.hits.ai.application.models.agent.AgentResponse;
 import ru.hits.ai.application.models.litellm.ChatMessageRequest;
-import ru.hits.ai.application.service.session.SessionService;
-import ru.hits.ai.client.cli.settings.CliSettings;
-import ru.hits.ai.client.telegram.settings.TelegramMessages;
-
-import java.util.UUID;
+import ru.hits.ai.application.service.agent.AgentConversationService;
+import ru.hits.ai.client.cli.input.CliMessageParser;
+import ru.hits.ai.client.cli.output.CliAttachmentWriter;
+import ru.hits.ai.client.cli.terminal.CliTerminal;
+import ru.hits.ai.application.messages.AgentMessages;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class CliMessageService {
+public class CliConversationService {
 
     private static final String REQUEST_STATUS = "Обрабатываю запрос";
 
-    private final CliInputService inputService;
-    private final CliOutputService outputService;
-    private final SessionService sessionService;
-    private final Agent agent;
+    private final CliMessageParser messageParser;
+    private final CliAttachmentWriter attachmentWriter;
+    private final AgentConversationService conversationService;
 
     public void respond(CliTerminal terminal, String text) {
         ChatMessageRequest input;
         try {
-            input = inputService.read(text);
+            input = messageParser.parse(text);
         } catch (IllegalArgumentException failure) {
             terminal.println(failure.getMessage());
             return;
         }
 
-        UUID sessionId = sessionService.getOrCreateActiveSession(SessionPlatform.CLI, CliSettings.USER_ID);
-        AgentResponse response;
+        AgentResponse response = null;
         try {
             terminal.showProgress(REQUEST_STATUS);
-            response = agent.respondWithNotifications(sessionId, input, SessionPlatform.CLI, CliSettings.USER_ID,
+            response = conversationService.respond(SessionPlatform.CLI, CliSessionService.LOCAL_USER_ID, input,
                     terminal::showProgress);
         } catch (RuntimeException failure) {
             log.warn("Ошибка обработки запроса CLI: {}", failure.getClass().getSimpleName());
+        } finally {
             terminal.stopProgress();
-            terminal.println(TelegramMessages.AGENT_UNAVAILABLE);
+        }
+
+        if (response == null) {
+            terminal.println(AgentMessages.AGENT_UNAVAILABLE);
             return;
         }
-        terminal.stopProgress();
 
         response.getNotifications().forEach(terminal::printNotice);
         response.getText().ifPresentOrElse(terminal::printMarkdown,
-                () -> terminal.println(TelegramMessages.AGENT_UNAVAILABLE));
-        outputService.saveImages(response.getImages()).forEach(terminal::println);
-        outputService.saveSpeech(response.getSpeech()).forEach(terminal::println);
+                () -> terminal.println(AgentMessages.AGENT_UNAVAILABLE));
+        attachmentWriter.saveImages(response.getImages()).forEach(terminal::println);
+        attachmentWriter.saveSpeech(response.getSpeech()).forEach(terminal::println);
     }
 }
