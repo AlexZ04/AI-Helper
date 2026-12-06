@@ -1,0 +1,3 @@
+ai-helper:
+  personal-calendar:
+    redirect-uri: http://127.0.0.1:8766/oauth/google-calendar/callback

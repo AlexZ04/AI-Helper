@@ -43,3 +43,4 @@ out/
 *.key
 /secrets/
 /logs/
+/application-local.yaml

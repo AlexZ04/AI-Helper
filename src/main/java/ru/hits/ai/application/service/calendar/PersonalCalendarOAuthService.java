@@ -64,8 +64,10 @@ public class PersonalCalendarOAuthService {
     public void complete(String state, String code, String error) {
         if (state == null || !state.matches("[A-Za-z0-9_-]{43}")) throw invalidLink();
         var pending = authorizations.findLockedByStateHash(HexFormat.of().formatHex(digest(state)))
-                .filter(row -> row.getUsedAt() == null && row.getExpiresAt().isAfter(Instant.now()))
-                .orElseThrow(this::invalidLink);
+                .orElseThrow(() -> new PersonalCalendarException("Ссылка подключения не найдена в этом экземпляре приложения. "
+                        + "Она могла быть заменена новой или открыта через callback другого компьютера. "
+                        + "Проверь redirect-uri и туннель, затем выполни /calendar_connect."));
+        if (pending.getUsedAt() != null || !pending.getExpiresAt().isAfter(Instant.now())) throw invalidLink();
         pending.setUsedAt(Instant.now());
         authorizations.flush();
         try {
