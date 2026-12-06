@@ -13,9 +13,9 @@ import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
+import ru.hits.ai.application.enums.AgentCommands;
 import ru.hits.ai.application.enums.MessageRole;
 import ru.hits.ai.application.enums.SessionPlatform;
-import ru.hits.ai.application.models.litellm.ChatMessageRequest;
 import ru.hits.ai.application.models.session.SessionHistory;
 import ru.hits.ai.application.models.tool.ToolExecutionContext;
 import ru.hits.ai.application.service.session.SessionHistoryService;
@@ -33,12 +33,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.List;
-import java.util.Locale;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -60,8 +55,9 @@ public class GitHubSetupService {
     private static final Set<String> CANCEL_WORDS = Set.of("/cancel", "отмена", "cancel");
 
     private final String ASK_TOKEN_INSTRUCTION =
-            "GitHub не настроен. Попроси у пользователя персональный токен доступа GitHub (fine-grained PAT с правами "
-                    + "чтения Contents, Issues и Pull requests, создаётся на github.com/settings/personal-access-tokens/new). "
+            "GitHub не настроен. Попроси у пользователя fine-grained PAT с github.com/settings/personal-access-tokens/new. "
+                    + "Для просмотра нужны права чтения Contents, Issues и Pull requests. "
+                    + "Для редактирования файлов и открытия PR нужны права Contents и Pull requests на чтение и запись. "
                     + "Попроси прислать токен следующим сообщением целиком, без дополнительного текста, и предупреди: "
                     + "следующее сообщение обработает приложение, к языковой модели оно не попадёт. "
                     + "Отменить ожидание можно словом «отмена» или командой /cancel.";
@@ -117,6 +113,10 @@ public class GitHubSetupService {
     public Optional<String> intercept(SessionPlatform platform, String userId, String text) {
         String userKey = key(platform, userId);
         String value = Objects.requireNonNullElse(text, "").strip();
+        String editCommand = AgentCommands.GITHUB_EDIT.getValue();
+        if (editCommand.equals(value.split("\\s+", 2)[0])) {
+            return Optional.empty();
+        }
         Matcher token = TOKEN_PATTERN.matcher(value);
         if (token.find()) {
             return Optional.of(connect(token.group(), userKey, platform, userId));
