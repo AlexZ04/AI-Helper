@@ -77,6 +77,12 @@ public class ToolExecutorService {
         if (tool == null) {
             return "Инструмент недоступен.";
         }
+        if (tool.getName().startsWith("personal_calendar_")) {
+            context.markPrivateTurn();
+        }
+        if (context.isPrivateTurn() && ("memory_save".equals(tool.getName()) || "memory_update".equals(tool.getName()))) {
+            return "Данные личного сервиса нельзя переносить в общую долговременную память.";
+        }
 
         JsonNode arguments;
         try {
@@ -97,6 +103,9 @@ public class ToolExecutorService {
 
     private String progressMessage(String name, JsonNode arguments) {
         return switch (name) {
+            case "personal_calendar_status" -> "Проверяю подключение календаря";
+            case "personal_calendar_events" -> "Читаю личный календарь";
+            case "personal_calendar_create_event" -> "Создаю событие в календаре";
             case "image_generate" -> "Создаю изображение";
             case "speech_generate" -> "Создаю голосовое сообщение";
             case "video_generate" -> "Запускаю генерацию видео";

@@ -14,6 +14,7 @@ import ru.hits.ai.application.models.session.FittedContext;
 import ru.hits.ai.application.models.session.SessionContext;
 import ru.hits.ai.application.models.session.SessionHistory;
 import ru.hits.ai.application.models.tool.ToolExecutionContext;
+import ru.hits.ai.application.service.calendar.PersonalCalendarDialogService;
 import ru.hits.ai.application.service.image.ImageContextService;
 import ru.hits.ai.application.service.skill.SkillManagerService;
 import ru.hits.ai.application.utils.ContextUtils;
@@ -24,6 +25,7 @@ import ru.hits.ai.domain.repository.ContextCompactionRepository;
 import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
+import java.util.ArrayList;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -48,6 +50,7 @@ public class ContextService {
     private final ObjectMapper objectMapper;
     private final SkillManagerService skillManagerService;
     private final ImageContextService imageContextService;
+    private final PersonalCalendarDialogService personalCalendarDialogService;
 
     @Value("${ai-helper.agent.system-prompt}")
     private String systemPrompt;
@@ -59,12 +62,18 @@ public class ContextService {
         UUID sessionId = toolContext.getSessionId();
         SessionHistory history = sessionHistoryService.loadHistoryForUpdate(sessionId);
         history = imageContextService.prepareHistory(history, message);
+        personalCalendarDialogService.restore(toolContext);
         return new SessionContext(sessionId, history, message, toolContext);
     }
 
     public Optional<ChatMessageResponse> request(SessionContext context, List<ChatMessageRequest> generatedTexts,
                                                  List<ChatToolDefinition> tools, boolean toolCallsAllowed) {
         List<ChatMessageRequest> currentTurn = ContextUtils.buildCurrentTurn(context.getUserMessage(), generatedTexts);
+        if (!context.getToolContext().getPrivateMessages().isEmpty()) {
+            var privateTurn = new ArrayList<>(context.getToolContext().getPrivateMessages());
+            privateTurn.addAll(currentTurn);
+            currentTurn = privateTurn;
+        }
         SessionHistory history = context.getHistory();
 
         ContextCompaction checkpoint = resolveLatestCompaction(context);

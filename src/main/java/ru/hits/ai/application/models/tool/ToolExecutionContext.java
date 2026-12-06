@@ -6,6 +6,7 @@ import lombok.Setter;
 import ru.hits.ai.application.enums.SessionPlatform;
 import ru.hits.ai.application.models.calendar.CalendarSubscriptionRequest;
 import ru.hits.ai.application.models.memory.MemoryResult;
+import ru.hits.ai.application.models.litellm.ChatMessageRequest;
 import ru.hits.ai.application.models.image.ChatImage;
 import ru.hits.ai.application.models.audio.GeneratedSpeech;
 
@@ -35,6 +36,21 @@ public class ToolExecutionContext {
     private final String platformUserId;
 
     private final Set<UUID> verifiedMemoryIds = new HashSet<>();
+    private final Map<UUID, String> calendarEventIds = new LinkedHashMap<>();
+
+    public String getOrCreateCalendarEventId(UUID fingerprint) {
+        return calendarEventIds.computeIfAbsent(fingerprint, key -> UUID.randomUUID().toString().replace("-", ""));
+    }
+
+    @Getter
+    private boolean privateTurn;
+
+    @Getter
+    private final List<ChatMessageRequest> privateMessages = new ArrayList<>();
+
+    public void markPrivateTurn() {
+        privateTurn = true;
+    }
 
     private final Set<String> reviewedMemoryContents = new HashSet<>();
 

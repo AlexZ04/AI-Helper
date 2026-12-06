@@ -18,6 +18,7 @@ import ru.hits.ai.application.models.litellm.ChatToolDefinition;
 import ru.hits.ai.application.models.session.SessionContext;
 import ru.hits.ai.application.models.tool.ToolExecutionContext;
 import ru.hits.ai.application.service.agent.AgentOutputService;
+import ru.hits.ai.application.service.calendar.PersonalCalendarDialogService;
 import ru.hits.ai.application.service.session.ContextService;
 import ru.hits.ai.application.service.session.SessionHistoryService;
 import ru.hits.ai.application.service.tool.ToolExecutorService;
@@ -51,6 +52,7 @@ public class Agent {
     private final SessionHistoryService sessionHistoryService;
     private final ApplicationEventPublisher eventPublisher;
     private final AgentOutputService outputService;
+    private final PersonalCalendarDialogService personalCalendarDialogService;
 
     @Value("${ai-helper.agent.retry-final-answer-prompt}")
     private String retryFinalAnswerPrompt;
@@ -93,13 +95,15 @@ public class Agent {
         List<ChatMessageRequest> newMessages = new ArrayList<>();
         newMessages.add(context.getUserMessage());
         newMessages.addAll(generatedMessages);
+        personalCalendarDialogService.save(toolContext, newMessages);
         long lastSequenceNumber = context.getHistory()
                 .getLastSequenceNumber();
-        sessionHistoryService.appendMessages(sessionId, context.getHistory().getModelAlias(), lastSequenceNumber, newMessages);
+        sessionHistoryService.appendMessages(sessionId, context.getHistory().getModelAlias(), lastSequenceNumber, newMessages, toolContext.isPrivateTurn());
         contextService.checkAfterTurn(context, generatedMessages, tools);
 
         if (lastSequenceNumber == 0) {
-            eventPublisher.publishEvent(new FirstSessionMessageSaved(sessionId, message.getContent()));
+            eventPublisher.publishEvent(new FirstSessionMessageSaved(sessionId,
+                    toolContext.isPrivateTurn() ? "Запрос к личному сервису" : message.getContent()));
         }
 
         Optional<String> answer = Optional.of(newMessages.getLast())

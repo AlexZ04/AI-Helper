@@ -17,6 +17,8 @@ public enum AgentCommands {
     CHANGE_MODEL("/change_model", "Выбрать модель для текущей сессии."),
     CURRENT_MODEL("/current_model", "Показать текущую модель."),
     GITHUB_EDIT("/github_edit", "Подтвердить или отменить подготовленную правку GitHub."),
+    CALENDAR_CONNECT("/calendar_connect", "Подключить свой Google Calendar."),
+    CALENDAR_DISCONNECT("/calendar_disconnect", "Отключить свой Google Calendar."),
     HELP("/help", "Показать список доступных команд.");
 
     private final String value;

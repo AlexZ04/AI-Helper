@@ -7,6 +7,8 @@ import org.springframework.transaction.annotation.Transactional;
 import ru.hits.ai.application.models.litellm.ChatMessageRequest;
 import ru.hits.ai.application.models.session.SessionHistory;
 import ru.hits.ai.application.utils.SessionMessageMapper;
+import ru.hits.ai.application.utils.AgentMessageUtils;
+import ru.hits.ai.application.enums.MessageRole;
 import ru.hits.ai.domain.entity.session.ContextCompaction;
 import ru.hits.ai.domain.entity.session.Session;
 import ru.hits.ai.domain.entity.session.SessionMessage;
@@ -54,6 +56,16 @@ public class SessionHistoryService {
 
     @Transactional(propagation = Propagation.MANDATORY)
     public void appendMessages(UUID sessionId, String modelAlias, long lastSequenceNumber, List<ChatMessageRequest> messages) {
+        appendMessages(sessionId, modelAlias, lastSequenceNumber, messages, false);
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void appendMessages(UUID sessionId, String modelAlias, long lastSequenceNumber, List<ChatMessageRequest> messages, boolean privateTurn) {
+        if (privateTurn) {
+            messages = List.of(AgentMessageUtils.createMessage(MessageRole.USER.toApiValue(), "Запрос к личному сервису."),
+                    AgentMessageUtils.createMessage(MessageRole.ASSISTANT.toApiValue(),
+                            "Личный запрос обработан. Подробности исключены из общей истории."));
+        }
         Session session = sessionRepository.getReferenceById(sessionId);
         List<SessionMessage> newMessages = new ArrayList<>(messages.size());
         Instant currentTime = Instant.now();

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.9.xsd">
+    <changeSet id="012-personal-calendar-dialogs" author="ai-helper">
+        <createTable tableName="personal_calendar_dialogs">
+            <column name="id" type="varchar(200)"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="session_id" type="uuid"><constraints nullable="false" foreignKeyName="fk_calendar_dialog_session" references="sessions(id)" deleteCascade="true"/></column>
+            <column name="messages_ciphertext" type="text"><constraints nullable="false"/></column>
+        </createTable>
+        <rollback><dropTable tableName="personal_calendar_dialogs"/></rollback>
+    </changeSet>
+</databaseChangeLog>
