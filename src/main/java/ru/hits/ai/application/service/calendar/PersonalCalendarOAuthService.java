@@ -31,6 +31,13 @@ public class PersonalCalendarOAuthService {
     private final GoogleCalendarClient calendar;
 
     @Transactional
+    public String connectMessage(String subject) {
+        return "Подключи свой Google Calendar по ссылке:\n" + connectUrl(subject)
+                + "\n\nСсылка действует 10 минут. Открывай только последнюю полученную ссылку: предыдущая больше не действует. "
+                + "Не пересылай её другим людям. Выбери свой Google-аккаунт.";
+    }
+
+    @Transactional
     public String connectUrl(String subject) {
         if (!settings.isConfigured()) {
             throw new PersonalCalendarException("Администратор ещё не настроил OAuth Google Calendar. Нужны Web application client ID, secret и ключ шифрования.");

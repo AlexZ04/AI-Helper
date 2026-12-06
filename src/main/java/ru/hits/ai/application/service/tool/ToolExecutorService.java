@@ -104,6 +104,7 @@ public class ToolExecutorService {
     private String progressMessage(String name, JsonNode arguments) {
         return switch (name) {
             case "personal_calendar_status" -> "Проверяю подключение календаря";
+            case "personal_calendar_connect" -> "Создаю ссылку подключения календаря";
             case "personal_calendar_events" -> "Читаю личный календарь";
             case "personal_calendar_create_event" -> "Создаю событие в календаре";
             case "image_generate" -> "Создаю изображение";

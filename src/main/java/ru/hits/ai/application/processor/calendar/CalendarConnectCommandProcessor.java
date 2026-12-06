@@ -25,10 +25,7 @@ public class CalendarConnectCommandProcessor implements AgentCommandProcessor {
     @Override
     public AgentCommandResult process(SessionPlatform platform, String userId, String arguments) {
         try {
-            String url = oauth.connectUrl(identities.subject(platform, userId));
-            return new AgentCommandResult("Подключи свой Google Calendar по ссылке:\n" + url
-                    + "\n\nСсылка действует 10 минут и привязана к твоему пользователю. Не пересылай её другим людям. "
-                    + "Открой её сам и выбери нужный Google-аккаунт.");
+            return new AgentCommandResult(oauth.connectMessage(identities.subject(platform, userId)));
         } catch (PersonalCalendarException failure) {
             return new AgentCommandResult(failure.getMessage());
         } catch (org.springframework.dao.DataIntegrityViolationException failure) {
