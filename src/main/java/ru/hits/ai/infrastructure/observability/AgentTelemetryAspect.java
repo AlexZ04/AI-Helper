@@ -67,6 +67,18 @@ public class AgentTelemetryAspect {
         return trace(call, "gateway." + method, kind);
     }
 
+    @Around("execution(* ru.hits.ai.infrastructure.scheduler.ReminderExecutor.execute(..)) || "
+            + "execution(* ru.hits.ai.infrastructure.scheduler.VideoGenerationExecutor.execute(..)) || "
+            + "execution(* ru.hits.ai.application.service.calendar.CalendarSyncService.syncOnSchedule(..))")
+    public Object traceBackgroundTask(ProceedingJoinPoint call) throws Throwable {
+        String name = switch (call.getSignature().getDeclaringType().getSimpleName()) {
+            case "ReminderExecutor" -> "task.reminder.execute";
+            case "VideoGenerationExecutor" -> "task.video.poll";
+            default -> "task.calendar.sync";
+        };
+        return trace(call, name, "CHAIN");
+    }
+
     private Object trace(ProceedingJoinPoint call, String name, String kind) throws Throwable {
         var span = tracer.nextSpan().name(name).start();
         long start = System.nanoTime();
@@ -76,6 +88,10 @@ public class AgentTelemetryAspect {
             copyAttribute(otelSpan, "session_id", "session.id");
             copyAttribute(otelSpan, "user_id", "user.id");
             copyAttribute(otelSpan, "channel", "ai_helper.channel");
+            if (name.startsWith("task.")) {
+                otelSpan.setAttribute("ai_helper.channel", "background");
+                if (call.getArgs().length > 0) otelSpan.setAttribute("ai_helper.task.id", call.getArgs()[0].toString());
+            }
             if ("TOOL".equals(kind)) otelSpan.setAttribute("tool.name", name.substring(5));
             if (name.startsWith("gateway.") && call.getArgs().length > 0 && call.getArgs()[0] instanceof String model
                     && !name.endsWith("getVideo") && !name.endsWith("downloadVideo")) {

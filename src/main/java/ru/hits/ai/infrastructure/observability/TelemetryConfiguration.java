@@ -1,10 +1,12 @@
 package ru.hits.ai.infrastructure.observability;
 
 import io.opentelemetry.context.Context;
+import io.micrometer.observation.ObservationPredicate;
 import org.slf4j.MDC;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.task.TaskDecorator;
+import org.springframework.scheduling.support.ScheduledTaskObservationContext;
 
 import java.util.Map;
 
@@ -13,6 +15,11 @@ import java.util.Map;
  */
 @Configuration
 public class TelemetryConfiguration {
+
+    @Bean
+    public ObservationPredicate scheduledTaskObservationPredicate() {
+        return (name, context) -> !(context instanceof ScheduledTaskObservationContext);
+    }
 
     @Bean
     public TaskDecorator telemetryTaskDecorator() {
