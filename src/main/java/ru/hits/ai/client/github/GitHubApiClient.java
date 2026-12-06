@@ -4,6 +4,8 @@ import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.http.converter.HttpMessageConversionException;
@@ -13,6 +15,7 @@ import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
+import ru.hits.ai.application.models.github.GitHubTextFile;
 import ru.hits.ai.application.utils.TextUtility;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -24,6 +27,7 @@ import java.net.SocketTimeoutException;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpTimeoutException;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Base64;
@@ -31,7 +35,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
 /**
- * Читает данные репозиториев и связанных объектов через API GitHub.
+ * Читает данные репозиториев и публикует подтверждённые правки через API GitHub.
  */
 @Slf4j
 @Service
@@ -47,6 +51,7 @@ public class GitHubApiClient {
     private static final int MAX_FILE_BYTES = 32 * 1024;
     private static final int MAX_COMMENTS = 10;
     private static final String TRUNCATION_MARK = "…";
+    private static final Pattern OBJECT_SHA = Pattern.compile("[0-9a-f]{40}");
     private static final Pattern NAME_SEGMENT = Pattern.compile("[A-Za-z0-9_.-]{1,100}");
 
     private final ObjectMapper objectMapper;
@@ -60,15 +65,14 @@ public class GitHubApiClient {
     @Value("${ai-helper.github.read-timeout-seconds}")
     private long readTimeoutSeconds;
 
-    private RestClient client;
+    private volatile RestClient client;
     private volatile String ownerLogin;
 
     @PostConstruct
     void initialize() {
-        if (!StringUtils.hasText(token)) {
-            return;
+        if (StringUtils.hasText(token)) {
+            client = buildClient(token.strip());
         }
-        client = buildClient(token.strip());
     }
 
     public boolean isConfigured() {
@@ -344,6 +348,129 @@ public class GitHubApiClient {
         return result;
     }
 
+    public String readDefaultEditBranch(String repository) throws IOException {
+        return requireText(editRequest(HttpMethod.GET, repository, null, null), "default_branch");
+    }
+
+    public String readEditBranchHead(String repository, String branch) throws IOException {
+        JsonNode response = editRequest(HttpMethod.GET, repository, null, null, "branches", branch);
+        return requireSha(response.path("commit"), "sha");
+    }
+
+    public boolean pathExistsAtCommit(String repository, String path, String commitSha) throws IOException {
+        return !editRequest(HttpMethod.GET, repository, commitSha, null, true, ("contents/" + path).split("/"))
+                .isMissingNode();
+    }
+
+    public GitHubTextFile readTextFileForEdit(String repository, String path, String commitSha) throws IOException {
+        String[] segments = ("contents/" + path).split("/");
+        JsonNode file = editRequest(HttpMethod.GET, repository, commitSha, null, segments);
+        if (!"file".equals(file.path("type").asString("")) || !"base64".equals(file.path("encoding").asString(""))
+                || file.hasNonNull("target") || file.hasNonNull("submodule_git_url")
+                || !file.path("content").isString() || file.path("size").asLong(-1) < 0
+                || file.path("size").asLong(-1) > MAX_FILE_BYTES) {
+            throw new IOException("Можно редактировать только обычный текстовый файл не больше 32 КиБ.");
+        }
+        try {
+            byte[] data = Base64.getDecoder().decode(file.path("content").asString().replace("\n", "").replace("\r", ""));
+            if (data.length > MAX_FILE_BYTES) {
+                throw new IOException("Файл больше 32 КиБ.");
+            }
+            String text = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(data)).toString();
+            if (text.indexOf('\0') >= 0) {
+                throw new IOException("Файл содержит двоичные данные.");
+            }
+            return new GitHubTextFile(requireSha(file, "sha"), text);
+        } catch (IllegalArgumentException | java.nio.charset.CharacterCodingException failure) {
+            throw new IOException("GitHub вернул файл в неожиданном формате. Требуется текст UTF-8.");
+        }
+    }
+
+    public void createEditBranch(String repository, String branch, String commitSha) throws IOException {
+        var body = objectMapper.createObjectNode().put("ref", "refs/heads/" + branch).put("sha", commitSha);
+        editRequest(HttpMethod.POST, repository, null, body, "git", "refs");
+    }
+
+    public String commitFileChange(String repository, String path, String branch, String fileSha,
+                                   String content, String title) throws IOException {
+        String encoded = Base64.getEncoder().encodeToString(content.getBytes(StandardCharsets.UTF_8));
+        var body = objectMapper.createObjectNode().put("message", title).put("content", encoded)
+                .put("branch", branch);
+        if (fileSha != null) {
+            body.put("sha", fileSha);
+        }
+        JsonNode response = editRequest(HttpMethod.PUT, repository, null, body, ("contents/" + path).split("/"));
+        return requireSha(response.path("commit"), "sha");
+    }
+
+    public String createDraftPullRequest(String repository, String branch, String baseBranch, String title) throws IOException {
+        var body = objectMapper.createObjectNode().put("title", title).put("head", branch)
+                .put("base", baseBranch).put("draft", true);
+        return requireText(editRequest(HttpMethod.POST, repository, null, body, "pulls"), "html_url");
+    }
+
+    private JsonNode editRequest(HttpMethod method, String repository, String ref, ObjectNode body, String... endpoint)
+            throws IOException {
+        return editRequest(method, repository, ref, body, false, endpoint);
+    }
+
+    private JsonNode editRequest(HttpMethod method, String repository, String ref, ObjectNode body,
+                                 boolean allowMissingPath, String... endpoint) throws IOException {
+        RestClient github = requireClient();
+        try {
+            var request = github.method(method).uri(builder -> {
+                var uri = builder.pathSegment("repos").pathSegment(repository.split("/")).pathSegment(endpoint);
+                return ref == null ? uri.build() : uri.queryParam("ref", "{ref}").build(ref);
+            }).accept(MediaType.APPLICATION_JSON);
+            if (body != null) {
+                request.contentType(MediaType.APPLICATION_JSON).body(body);
+            }
+            var response = request.retrieve().toEntity(JsonNode.class);
+            if (!response.getStatusCode().is2xxSuccessful()) {
+                throw editError(response.getStatusCode().value());
+            }
+            JsonNode payload = response.getBody();
+            if (payload == null || payload.isNull()) {
+                throw new IOException("GitHub вернул пустой ответ.");
+            }
+            return payload;
+        } catch (RestClientResponseException failure) {
+            if (allowMissingPath && failure.getStatusCode().isSameCodeAs(HttpStatus.NOT_FOUND)) {
+                return objectMapper.missingNode();
+            }
+            throw editError(failure.getStatusCode().value());
+        } catch (RestClientException | HttpMessageConversionException failure) {
+            log.warn("Ошибка GitHub при редактировании файла: метод={}, тип={}", method, failure.getClass().getSimpleName());
+            throw new IOException("Не удалось получить ответ от GitHub.");
+        }
+    }
+
+    private IOException editError(int status) {
+        return switch (status) {
+            case 401, 403 -> new IOException("GitHub отклонил запрос. Проверьте права GITHUB_TOKEN для репозитория.");
+            case 404 -> new IOException("GitHub не нашёл репозиторий, ветку или файл либо токен не имеет доступа.");
+            case 409 -> new IOException("GitHub сообщил о конфликте. Подготовьте новый diff.");
+            case 422 -> new IOException("GitHub отклонил параметры запроса.");
+            default -> new IOException("GitHub вернул HTTP " + status + ".");
+        };
+    }
+
+    private String requireText(JsonNode response, String field) throws IOException {
+        String value = response.path(field).asString("");
+        if (!StringUtils.hasText(value)) {
+            throw new IOException("В ответе GitHub отсутствует поле " + field + ".");
+        }
+        return value;
+    }
+
+    private String requireSha(JsonNode response, String field) throws IOException {
+        String sha = requireText(response, field);
+        if (!OBJECT_SHA.matcher(sha).matches()) {
+            throw new IOException("GitHub вернул неверный SHA.");
+        }
+        return sha;
+    }
+
     public String resolveRepository(String repository) throws IOException {
         String value = repository == null ? "" : repository.strip();
         if (value.isEmpty()) {
@@ -371,14 +498,19 @@ public class GitHubApiClient {
         return login;
     }
 
-    private JsonNode request(String path) throws IOException {
-        if (client == null) {
+    private RestClient requireClient() throws IOException {
+        RestClient github = client;
+        if (github == null) {
             throw new IOException("GitHub не настроен. Укажите GITHUB_TOKEN в .env.");
         }
+        return github;
+    }
 
+    private JsonNode request(String path) throws IOException {
+        RestClient github = requireClient();
         long startedAt = System.nanoTime();
         try {
-            var reply = client.get()
+            var reply = github.get()
                     .uri(path)
                     .accept(MediaType.APPLICATION_JSON)
                     .retrieve()

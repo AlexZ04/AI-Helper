@@ -9,7 +9,6 @@ import org.jline.reader.ParsedLine;
 import org.jline.reader.impl.DefaultParser;
 import org.jline.terminal.Terminal;
 import org.jline.terminal.TerminalBuilder;
-import org.springframework.stereotype.Component;
 import ru.hits.ai.application.enums.AgentCommands;
 import ru.hits.ai.client.cli.settings.CliMessages;
 import ru.hits.ai.client.cli.settings.CliSettings;
@@ -29,7 +28,6 @@ import java.util.Objects;
  * Настраивает терминал JLine, историю команд и автодополнение.
  */
 @Slf4j
-@Component
 @RequiredArgsConstructor
 public class CliTerminalFactory {
 

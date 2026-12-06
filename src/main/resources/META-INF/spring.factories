@@ -1,1 +1,0 @@
-org.springframework.boot.EnvironmentPostProcessor=ru.hits.ai.client.cli.settings.CliEnvironmentPostProcessor

@@ -11,7 +11,6 @@ import ru.hits.ai.application.service.github.GitHubSetupService;
 import ru.hits.ai.client.cli.conversation.CliConversationService;
 import ru.hits.ai.client.cli.conversation.CliSessionService;
 import ru.hits.ai.client.cli.conversation.CliTelegramVerificationHandler;
-import ru.hits.ai.client.cli.terminal.CliTerminal;
 import ru.hits.ai.client.cli.settings.CliMessages;
 import ru.hits.ai.application.messages.AgentMessages;
 
@@ -37,7 +36,11 @@ public class CliInputHandler {
 
     private List<AgentCommandSelection> options = List.of();
 
-    public void handle(CliTerminal terminal, String input) {
+    void resetOptions() {
+        options = List.of();
+    }
+
+    public void handle(CliConnectionService terminal, String input) {
         String text = input.strip();
         if (CliMessages.VERIFY_TELEGRAM_COMMAND.equals(text)) {
             options = List.of();
@@ -60,7 +63,7 @@ public class CliInputHandler {
         }
     }
 
-    private void selectOption(CliTerminal terminal, List<AgentCommandSelection> pending, String text) {
+    private void selectOption(CliConnectionService terminal, List<AgentCommandSelection> pending, String text) {
         int number = Integer.parseInt(text);
         if (number > pending.size()) {
             options = pending;
@@ -70,7 +73,7 @@ public class CliInputHandler {
         respondToCommand(terminal, pending.get(number - 1).getCommand());
     }
 
-    private void respondToCommand(CliTerminal terminal, String input) {
+    private void respondToCommand(CliConnectionService terminal, String input) {
         String before = sessions.describeActiveSession();
         AgentCommandResult result = agentCommandService.processCommand(input, SessionPlatform.CLI, CliSessionService.LOCAL_USER_ID);
 

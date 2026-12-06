@@ -42,6 +42,15 @@ public class ToolExecutionContext {
 
     private final List<ChatImage> generatedImages = new ArrayList<>();
     private final List<GeneratedSpeech> generatedSpeech = new ArrayList<>();
+    private final List<String> notifications = new ArrayList<>();
+
+    public void addNotification(String notification) {
+        notifications.add(notification);
+    }
+
+    public List<String> getNotifications() {
+        return List.copyOf(notifications);
+    }
 
     public void addGeneratedSpeech(GeneratedSpeech speech) {
         generatedSpeech.add(speech);

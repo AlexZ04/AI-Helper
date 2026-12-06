@@ -122,6 +122,7 @@ public class Agent {
         }
         toolContext.getActiveSkills().keySet().forEach(name ->
                 notifications.add(AgentMessages.SKILL_LOADED_NOTICE.formatted(name)));
+        notifications.addAll(toolContext.getNotifications());
         return new AgentResponse(answer, List.copyOf(notifications), toolContext.getGeneratedImages(),
                 toolContext.getGeneratedSpeech(), toolContext.getPendingCalendarSubscription());
     }

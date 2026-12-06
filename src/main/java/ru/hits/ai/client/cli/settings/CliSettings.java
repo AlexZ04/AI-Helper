@@ -1,5 +1,7 @@
 package ru.hits.ai.client.cli.settings;
 
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -16,6 +18,10 @@ import org.springframework.validation.annotation.Validated;
 public class CliSettings {
 
     private boolean enabled;
+
+    @Min(1)
+    @Max(65535)
+    private int port = 8087;
 
     private String ansi;
 

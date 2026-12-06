@@ -21,7 +21,7 @@ public class TelemetryPrivacyService {
 
     private static final List<String> SECRET_PROPERTIES = List.of("LITELLM_MASTER_KEY", "LITELLM_API_KEY",
             "LITELLM_SALT_KEY", "LITELLM_UI_PASSWORD", "LLM_PROVIDER_API_KEY", "TELEGRAM_BOT_TOKEN",
-            "AGENT_ACCESS_KEY", "YANDEX_SMART_HOME_TOKEN", "REEF_API_KEY", "POSTGRES_PASSWORD");
+            "AGENT_ACCESS_KEY", "YANDEX_SMART_HOME_TOKEN", "REEF_API_KEY", "POSTGRES_PASSWORD", "GITHUB_TOKEN");
     private static final Pattern BEARER = Pattern.compile("(?i)\\bBearer\\s+[^\\s\"'<>]+");
     private static final Pattern EMAIL = Pattern.compile("[\\p{L}\\p{N}._%+-]+@[\\p{L}\\p{N}.-]+\\.[\\p{L}]{2,}");
     private static final Pattern PHONE = Pattern.compile("(?<![\\p{L}\\p{N}])\\+?\\d[\\d ()-]{8,}\\d(?![\\p{L}\\p{N}])");
