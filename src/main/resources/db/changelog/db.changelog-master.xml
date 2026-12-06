@@ -18,5 +18,7 @@
     <include file="db/changelog/010-calendar-reminders.xml"/>
     <include file="db/changelog/010-video-generation.xml"/>
     <include file="db/changelog/011-cli-telegram-verification.xml"/>
+    <include file="db/changelog/011-personal-calendars.xml"/>
+    <include file="db/changelog/012-personal-calendar-dialogs.xml"/>
 
 </databaseChangeLog>
