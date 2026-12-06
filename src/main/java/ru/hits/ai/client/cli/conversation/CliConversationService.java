@@ -10,7 +10,7 @@ import ru.hits.ai.application.service.agent.AgentConversationService;
 import ru.hits.ai.application.service.calendar.CalendarSubscribeHandler;
 import ru.hits.ai.client.cli.input.CliMessageParser;
 import ru.hits.ai.client.cli.output.CliAttachmentWriter;
-import ru.hits.ai.client.cli.terminal.CliTerminal;
+import ru.hits.ai.client.cli.core.CliConnectionService;
 import ru.hits.ai.application.messages.AgentMessages;
 
 /**
@@ -29,7 +29,7 @@ public class CliConversationService {
     private final CliTelegramVerificationHandler verification;
     private final CalendarSubscribeHandler calendarSubscriptions;
 
-    public void respond(CliTerminal terminal, String text) {
+    public void respond(CliConnectionService terminal, String text) {
         ChatMessageRequest input;
         try {
             input = messageParser.parse(text);

@@ -1,11 +1,9 @@
 package ru.hits.ai.client.cli.conversation;
 
 import lombok.RequiredArgsConstructor;
-import org.jline.reader.EndOfFileException;
-import org.jline.reader.UserInterruptException;
 import org.springframework.stereotype.Component;
 import ru.hits.ai.application.service.identity.CliTelegramVerificationService;
-import ru.hits.ai.client.cli.terminal.CliTerminal;
+import ru.hits.ai.client.cli.core.CliConnectionService;
 
 import java.util.Optional;
 
@@ -18,7 +16,7 @@ public class CliTelegramVerificationHandler {
 
     private final CliTelegramVerificationService verification;
 
-    public Optional<String> verify(CliTerminal terminal) {
+    public Optional<String> verify(CliConnectionService terminal) {
         var verified = verification.findVerifiedTelegramUserId();
         if (verified.isPresent()) {
             terminal.println("Профиль Telegram уже подтверждён.");
@@ -34,12 +32,7 @@ public class CliTelegramVerificationHandler {
         }
         terminal.println("Код подтверждения отправлен в личный чат Telegram (ID " + telegramId + ").");
         while (verification.hasPendingCode()) {
-            String code;
-            try {
-                code = terminal.readSecret("Код из Telegram (Enter для отмены): ");
-            } catch (UserInterruptException | EndOfFileException failure) {
-                return Optional.empty();
-            }
+            String code = terminal.readSecret("Код из Telegram (Enter для отмены): ");
             if (code.isBlank()) {
                 return Optional.empty();
             }
