@@ -26,6 +26,7 @@ import tools.jackson.databind.ObjectMapper;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Map;
 import java.util.Base64;
@@ -44,6 +45,9 @@ public class LiteLlmClient {
     private final ObjectMapper objectMapper;
 
     private static final String NO_TOOL_CALLS = "none";
+    private static final Pattern RESPONSE_PLANNING = Pattern.compile(
+            "(?imu)^\\h*(?:(?:теперь\\h+)?respond:\\h*(?:user|the\\h+user)\\b"
+                    + "|user\\h+asks\\h+next\\?|what\\h+is\\h+the\\h+current\\h+user\\h+instruction\\?)");
     private static final Pattern RAW_LLM_TOOL_CALL = Pattern.compile(
             "^\\s*<｜DSML｜\\s*(?:tool_calls|calls|invoke)(?=\\s|>|$)");
 
@@ -309,7 +313,26 @@ public class LiteLlmClient {
         if (message.getContent() != null && RAW_LLM_TOOL_CALL.matcher(message.getContent()).find()) {
             log.warn("Модель вернула служебный вызов DeepSeek в поле content");
             message.setContent(null);
+        } else {
+            String content = message.getContent();
+            String answer = stripResponsePlanning(content);
+            if (!Objects.equals(answer, content)) {
+                log.warn("Модель вернула служебный текст в поле content");
+                message.setContent(answer);
+            }
         }
         return message;
+    }
+
+    static String stripResponsePlanning(String content) {
+        if (content == null) {
+            return null;
+        }
+        var marker = RESPONSE_PLANNING.matcher(content);
+        if (!marker.find()) {
+            return content;
+        }
+        String answer = content.substring(0, marker.start()).stripTrailing();
+        return answer.isBlank() ? null : answer;
     }
 }
